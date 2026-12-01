@@ -109,6 +109,8 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
   - 개인 내용(클립보드 기록 등)을 디스크에 쓸 때는 `EppCrypto(account: "<기능>-<무엇>")`로 암호화한다. 키는 키체인(서비스 = 번들 ID).
     예전 평문 파일은 그대로 읽고 다음 저장 때 암호화한다. 읽지 못한 파일은 덮어쓰지 말고 옆에 남긴다(`history-unreadable-…`).
     인증서로 서명한 Epp가 새로 만든 키는 Epp만 읽는다. 임시 서명일 때 만든 키는 다른 앱도 묻지 않고 읽는다.
+    **새 빌드(업데이트)마다 키체인이 한 번씩 묻는다**: Apple 인증서가 없어 키체인 "파티션"이 Team ID가 아닌 빌드 지문(cdhash)으로 잡힌다.
+    "항상 허용"을 누르면 그 빌드 지문이 더해진다. 열쇠마다 묻는다(켠 기능의 열쇠 수만큼). Apple 계정 없이는 없앨 수 없다.
     확인: `"build/Epp Dev.app/Contents/MacOS/Epp" -debugCryptoCheck <이름>` → `security dump-keychain -a`로 접근 목록을 본 뒤 그 키를 지운다.
   - 새 `EppCrypto(account:)`를 만들면 `DataBackup.keyAccounts`에도 더한다(모두 내보내기에 열쇠가 들어가야 새 Mac에서 열린다).
     지금: keepy-history, floaty-locked-notes, grabby-captures. 자체 점검은 실제 키체인 대신 시험용 열쇠(`EppCrypto(testKey:)`)를 쓴다.
@@ -186,6 +188,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 동작 기록(`EventLog`)은 따로 파일을 쓰지 않고 `EppLog.write("캡처", …)`(진단 로그를 켰을 때만).
 - 화면 기록 권한이 없을 때 캡처하면 시스템에 묻고 `context.showGettingStarted()`로 캡처 설정(시작하기)을 연다. 권한 줄은 Epp 일반 → 권한.
 - 정보 탭의 보관함 크기·캡처 폴더 열기는 저장 탭으로 옮겼다. 점검은 업데이트·AppPresence 묶음을 뺐다.
+- 그린 표시를 누르면 고르고 끌면 옮긴다. 고른 네모·타원·형광펜·모자이크·흐림은 손잡이 8개, 선·화살표는 두 끝으로 크기·모양을 바꾼다(`Annotation.handles`·`reshaped`, Shift로 정사각형·45도). 눈으로 확인: `-debugAnnotations YES`.
 
 ## 화면 규칙 (모든 기능이 같게)
 

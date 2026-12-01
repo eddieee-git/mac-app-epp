@@ -40,6 +40,7 @@ enum SelfTest {
             ("AnnotationTests.offsetMovesEveryPoint", SelfTest_AnnotationTests.test_offsetMovesEveryPoint),
             ("AnnotationTests.colorAndWidthChanges", SelfTest_AnnotationTests.test_colorAndWidthChanges),
             ("AnnotationTests.paletteEntries", SelfTest_AnnotationTests.test_paletteEntries),
+            ("CanvasTests.handlesReshape", SelfTest_CanvasTests.test_handlesReshape),
             ("CanvasTests.deleteUndoRedo", SelfTest_CanvasTests.test_deleteUndoRedo),
             ("CanvasTests.recolorSelectedIsUndoable", SelfTest_CanvasTests.test_recolorSelectedIsUndoable),
             ("CanvasTests.cropKeepsMarksInPlace", SelfTest_CanvasTests.test_cropKeepsMarksInPlace),
@@ -187,6 +188,23 @@ enum SelfTest_CanvasTests {
         expect(c.annotations.count == 1)
         // 고른 게 없으면 지우지 않는다.
         expect(!c.deleteSelected())
+    }
+
+    /// 손잡이로 크기·모양 바꾸기: 네모는 맞은편이 남고, 거꾸로 끌어도 뒤집힌 네모가 되며, 선은 끝점만 옮긴다.
+    static func test_handlesReshape() {
+        let box = Annotation.rect(CGRect(x: 10, y: 10, width: 40, height: 20), color: .systemRed, width: 4)
+        expect(box.handles.count == 8)
+        expect(box.reshaped(.box(x: 1, y: 1), to: CGPoint(x: 70, y: 50)).frameRect == CGRect(x: 10, y: 10, width: 60, height: 40))
+        expect(box.reshaped(.box(x: 0.5, y: 0), to: CGPoint(x: 99, y: 0)).frameRect == CGRect(x: 10, y: 0, width: 40, height: 30))
+        expect(box.reshaped(.box(x: 0, y: 0), to: CGPoint(x: 60, y: 40)).frameRect == CGRect(x: 50, y: 30, width: 10, height: 10))
+        expect(box.reshaped(.box(x: 1, y: 1), to: .zero).color == .systemRed)
+        let line = Annotation.line(from: .zero, to: CGPoint(x: 10, y: 0), color: .systemBlue, width: 2)
+        expect(line.handles.map(\.0) == [.start, .end])
+        if case let .line(a, b, _, _) = line.reshaped(.end, to: CGPoint(x: 5, y: 5)) {
+            expect(a == .zero && b == CGPoint(x: 5, y: 5))
+        } else { expect(false, "line stays a line") }
+        expect(Annotation.step(center: .zero, number: 1, color: .red, level: 0).handles.isEmpty)
+        expect(Annotation.mosaic(CGRect(x: 0, y: 0, width: 5, height: 5)).handles.count == 8)
     }
 
     static func test_recolorSelectedIsUndoable() {

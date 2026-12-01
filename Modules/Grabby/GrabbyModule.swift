@@ -54,6 +54,8 @@ public final class GrabbyModule: NSObject, EppModule {
             self?.updateHotKeyItems(combos)
         }
         _ = CaptureStore.shared
+        // -debugAnnotations YES : 표시 손잡이를 눈으로 확인하는 창(네모를 고른 상태). 시험용.
+        if UserDefaults.standard.bool(forKey: "debugAnnotations") { showAnnotationPreview() }
         CaptureStore.shared.isBusy = { [weak self] in self?.session != nil || self?.isPreparingSession == true }
         // 날수로 정리하는 설정은 앱을 켜 둔 채로도 지나야 하므로 시작할 때와 한 시간마다 확인한다.
         CaptureStore.shared.tidy()
@@ -181,6 +183,25 @@ public final class GrabbyModule: NSObject, EppModule {
         window.addItem(NSMenuItem(title: L("확대/축소"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: ""))
         window.addItem(NSMenuItem(title: L("모두 앞으로 가져오기"), action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: ""))
         return [EppMainMenu(.file, file), EppMainMenu(.window, window)]
+    }
+
+    private var previewWindow: NSWindow?
+
+    private func showAnnotationPreview() {
+        guard let image = ScreenShot.white(width: 800, height: 500) else { return }
+        let canvas = AnnotationCanvas(image: image, pixelScale: 2)
+        canvas.load(image, pixelScale: 2, annotations: [
+            .rect(CGRect(x: 40, y: 40, width: 160, height: 90), color: .systemRed, width: 4),
+            .arrow(from: CGPoint(x: 240, y: 180), to: CGPoint(x: 360, y: 60), color: .systemBlue, width: 4),
+        ])
+        canvas.selectedIndex = 0
+        let window = NSWindow(contentRect: CGRect(x: 200, y: 200, width: 400, height: 250), styleMask: [.titled, .closable],
+                              backing: .buffered, defer: false)
+        window.title = "Annotation preview"
+        window.contentView = canvas
+        window.isReleasedWhenClosed = false
+        previewWindow = window
+        EppWindows.show(window)
     }
 
     @objc private func closeAllPins() { PinWindow.closeAll() }

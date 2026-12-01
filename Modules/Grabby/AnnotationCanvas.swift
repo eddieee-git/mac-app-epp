@@ -129,6 +129,60 @@ extension Annotation {
         }
     }
 
+    /// 고른 표시의 손잡이. 선·화살표는 두 끝, 네모 모양은 모서리 4개 + 변 가운데 4개.
+    /// 번호 스티커·펜·텍스트는 손잡이가 없다(옮기기만).
+    enum Handle: Equatable {
+        case start, end
+        /// x, y: 0 = 왼쪽/위, 0.5 = 가운데, 1 = 오른쪽/아래
+        case box(x: CGFloat, y: CGFloat)
+    }
+
+    var frameRect: CGRect? {
+        switch self {
+        case let .rect(r, _, _), let .ellipse(r, _, _), let .highlight(r, _), let .mosaic(r), let .blur(r): return r
+        default: return nil
+        }
+    }
+
+    var handles: [(Handle, CGPoint)] {
+        switch self {
+        case let .arrow(a, b, _, _), let .line(a, b, _, _): return [(.start, a), (.end, b)]
+        default:
+            guard let r = frameRect else { return [] }
+            return [(0, 0), (0.5, 0), (1, 0), (1, 0.5), (1, 1), (0.5, 1), (0, 1), (0, 0.5)].map { x, y in
+                (.box(x: x, y: y), CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y))
+            }
+        }
+    }
+
+    /// 손잡이를 `point`로 끌었을 때의 모양. 네모는 맞은편 모서리·변이 그 자리에 남는다.
+    func reshaped(_ handle: Handle, to point: CGPoint) -> Annotation {
+        switch (self, handle) {
+        case let (.arrow(_, b, c, w), .start): return .arrow(from: point, to: b, color: c, width: w)
+        case let (.arrow(a, _, c, w), .end): return .arrow(from: a, to: point, color: c, width: w)
+        case let (.line(_, b, c, w), .start): return .line(from: point, to: b, color: c, width: w)
+        case let (.line(a, _, c, w), .end): return .line(from: a, to: point, color: c, width: w)
+        case let (_, .box(hx, hy)):
+            guard let r = frameRect else { return self }
+            var minX = r.minX, maxX = r.maxX, minY = r.minY, maxY = r.maxY
+            if hx == 0 { minX = point.x } else if hx == 1 { maxX = point.x }
+            if hy == 0 { minY = point.y } else if hy == 1 { maxY = point.y }
+            return withFrame(CGRect(x: min(minX, maxX), y: min(minY, maxY), width: abs(maxX - minX), height: abs(maxY - minY)))
+        default: return self
+        }
+    }
+
+    func withFrame(_ r: CGRect) -> Annotation {
+        switch self {
+        case let .rect(_, c, w): return .rect(r, color: c, width: w)
+        case let .ellipse(_, c, w): return .ellipse(r, color: c, width: w)
+        case let .highlight(_, c): return .highlight(r, color: c)
+        case .mosaic: return .mosaic(r)
+        case .blur: return .blur(r)
+        default: return self
+        }
+    }
+
     var color: NSColor? {
         switch self {
         case let .arrow(_, _, c, _), let .line(_, _, c, _), let .rect(_, c, _), let .ellipse(_, c, _), let .pen(_, c, _),
@@ -306,6 +360,8 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
     private var dragStart: CGPoint?
     private var moveStart: CGPoint?
     private var movedOriginal: Annotation?
+    /// 고른 표시의 손잡이를 끄는 중이면 그 손잡이
+    private var activeHandle: Annotation.Handle?
     private var textField: NSTextField?
     private var textOrigin: CGPoint = .zero
     private var pixelatedCache: CGImage?
@@ -519,7 +575,12 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         context.scaleBy(x: s, y: s)
         context.interpolationQuality = s >= 2 ? .none : .high
         drawContents(includeDraft: true)
-        if let i = selectedIndex, annotations.indices.contains(i) { drawSelectedMark(Self.bounds(of: annotations[i]), viewScale: s) }
+        if let i = selectedIndex, annotations.indices.contains(i) {
+            let selected = annotations[i]
+            // 손잡이가 있는 표시는 손잡이만, 없는 표시(번호·펜·텍스트)는 점선 상자로 고른 것을 보여 준다.
+            if selected.handles.isEmpty { drawSelectedMark(Self.bounds(of: selected), viewScale: s) }
+            drawHandles(of: selected, viewScale: s)
+        }
         if let selectionRect { drawSelection(selectionRect, viewScale: s) }
         context.restoreGState()
     }
@@ -531,6 +592,29 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         box.setLineDash([5 / s, 3 / s], count: 2, phase: 0)
         NSColor.controlAccentColor.setStroke()
         box.stroke()
+    }
+
+    /// 손잡이 한 변의 길이(화면 포인트)
+    private static let handleSize: CGFloat = 9
+
+    /// 고른 표시의 손잡이(흰 네모)를 그린다. 끌면 크기·모양이 바뀐다.
+    private func drawHandles(of annotation: Annotation, viewScale s: CGFloat) {
+        let side = Self.handleSize / s
+        for (_, p) in annotation.handles {
+            let square = NSBezierPath(rect: CGRect(x: p.x - side / 2, y: p.y - side / 2, width: side, height: side))
+            square.lineWidth = 1.5 / s
+            NSColor.white.setFill()
+            square.fill()
+            NSColor.controlAccentColor.setStroke()
+            square.stroke()
+        }
+    }
+
+    /// 고른 표시에서 `p`(이미지 좌표) 아래에 있는 손잡이
+    private func handle(at p: CGPoint) -> Annotation.Handle? {
+        guard let i = selectedIndex, annotations.indices.contains(i) else { return nil }
+        let reach = (Self.handleSize / 2 + 3) / viewScale
+        return annotations[i].handles.first { abs($0.1.x - p.x) <= reach && abs($0.1.y - p.y) <= reach }?.0
     }
 
     /// 선택 영역 밖을 살짝 어둡게 하고 점선 테두리를 그린다.
@@ -825,6 +909,14 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         }
         let point = toImage(location)
 
+        // 고른 표시의 손잡이를 누르면 크기·모양을 바꾼다.
+        if let handle = handle(at: point), let i = selectedIndex {
+            activeHandle = handle
+            moveStart = point
+            movedOriginal = annotations[i]
+            return
+        }
+
         // 이미 그린 표시를 누르면 고르고, 끌면 옮긴다. 텍스트는 더블클릭하면 고친다.
         if let i = annotationIndex(at: point, includeAreas: tool == .select) {
             if event.clickCount == 2, case let .text(string, origin, textColor, size) = annotations[i] {
@@ -871,6 +963,26 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
                 isMovingRecorded = true
                 isDirty = true
             }
+            if let handle = activeHandle {
+                var target = point
+                // Shift: 선·화살표는 45도 단위, 네모 모서리는 정사각형·정원
+                if event.modifierFlags.contains(.shift) {
+                    switch (original, handle) {
+                    case let (.arrow(a, b, _, _), _), let (.line(a, b, _, _), _):
+                        target = Self.constrain(point, from: handle == .start ? b : a, square: false)
+                    case let (_, .box(hx, hy)) where hx != 0.5 && hy != 0.5:
+                        if let r = original.frameRect {
+                            let fixed = CGPoint(x: hx == 0 ? r.maxX : r.minX, y: hy == 0 ? r.maxY : r.minY)
+                            target = Self.constrain(point, from: fixed, square: true)
+                        }
+                    default: break
+                    }
+                }
+                var next = annotations
+                next[i] = original.reshaped(handle, to: target)
+                annotations = next
+                return
+            }
             // 표시가 이미지 밖으로 나가지 않게 옮기는 거리를 제한한다.
             let b = Self.bounds(of: original), size = imageSize
             var dx = point.x - start.x, dy = point.y - start.y
@@ -914,6 +1026,15 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
 
     override func mouseUp(with event: NSEvent) {
         if moveStart != nil {
+            // 너무 작게 줄였거나 선 길이가 0이 되면 끌기 전으로 돌린다.
+            if activeHandle != nil, let original = movedOriginal, let i = selectedIndex, annotations.indices.contains(i),
+               !isMeaningful(annotations[i]) {
+                var next = annotations
+                next[i] = original
+                annotations = next
+                if isMovingRecorded { history.removeLast() }
+            }
+            activeHandle = nil
             moveStart = nil
             movedOriginal = nil
             isMovingRecorded = false
