@@ -190,6 +190,11 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 동작 기록(`EventLog`)은 따로 파일을 쓰지 않고 `EppLog.write("캡처", …)`(진단 로그를 켰을 때만).
 - 화면 기록 권한이 없을 때 캡처하면 시스템에 묻고 `context.showGettingStarted()`로 캡처 설정(시작하기)을 연다. 권한 줄은 Epp 일반 → 권한.
 - 정보 탭의 보관함 크기·캡처 폴더 열기는 저장 탭으로 옮겼다. 점검은 업데이트·AppPresence 묶음을 뺐다.
+- **스크롤 캡처**(⇧⌘7, `ScrollCapture.swift`): 화면을 멈추지 않고 영역을 고른다(끌기 또는 창 누르기). 그 영역만 계속 찍어
+  `ScrollStitcher`가 줄 지문으로 겹친 만큼(dy)을 찾아 잇는다. 위 고정(제목 줄)은 처음 움직일 때 같은 줄로, 아래 고정은 같은 줄 +
+  처음 이을 때 맨 아래에 맞지 않는 띠(macOS 26 창의 둥근 모서리, 45px쯤)로 정한다. 오른쪽 16pt(스크롤 막대)는 비교하지 않는다(이음매에 막대 조각이 남을 수 있다).
+  자동으로 내리기는 손쉬운 사용 권한이 있을 때 커서를 가운데로 옮기고 pixel 스크롤 이벤트를 보낸다. 4번 못 이으면 끝(처음부터 못 이으면 직접 내리기로).
+  Epp 창(테두리·막대)은 `SCContentFilter(excludingApplications: Epp)`로 찍히지 않는다. 최대 20000px.
 - 그린 표시를 누르면 고르고 끌면 옮긴다. 고른 네모·타원·형광펜·모자이크·흐림은 손잡이 8개, 선·화살표는 두 끝으로 크기·모양을 바꾼다(`Annotation.handles`·`reshaped`, Shift로 정사각형·45도). 눈으로 확인: `-debugAnnotations YES`.
 
 ## Viewer (Modules/Viewer) = 이미지 보기

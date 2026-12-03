@@ -8,6 +8,25 @@ enum Localization {
     static var duplicateKeys: [String] { translations.duplicateKeys }
 
     static let pairs: [(String, String)] = [
+        // 스크롤 캡처
+        ("스크롤 캡처", "Scrolling Capture"),
+        ("스크롤 캡처: 내릴 영역을 끌어서 고르거나 창을 누르세요 · Esc 취소", "Scrolling capture: drag over the area to scroll, or click a window · Esc to cancel"),
+        ("준비 중…", "Getting ready…"),
+        ("이 영역을 찍지 못했어요", "Couldn't capture this area"),
+        ("직접 천천히 내려 주세요 · 자동으로 내리려면 손쉬운 사용 권한이 필요해요", "Scroll down slowly yourself · Auto scroll needs Accessibility permission"),
+        ("자동으로 내리는 중 · %ld픽셀", "Scrolling automatically · %ld px"),
+        ("이어 붙이는 중 · %ld픽셀", "Stitching · %ld px"),
+        ("자동으로 내려가지 않아요 · 직접 천천히 내려 주세요", "Auto scroll doesn't work here · Scroll down slowly yourself"),
+        ("너무 빨라요 · 조금 올렸다가 천천히 내려 주세요", "Too fast · Scroll up a little, then down slowly"),
+        ("아래로 내릴 때만 이어 붙여요", "Only scrolling down is stitched"),
+        ("가장 긴 길이에 닿아 멈췄어요", "Stopped at the maximum length"),
+        ("자동 멈추기", "Stop Auto Scroll"),
+        ("자동으로 내리기", "Scroll Automatically"),
+        ("자동으로 내리는 중 · 마우스를 움직이지 마세요", "Scrolling automatically · Don't move the mouse"),
+        ("직접 천천히 내려 주세요 · 다 되면 완료(↩)", "Scroll down slowly yourself · Done (↩) when finished"),
+        ("자동으로 내리려면 Epp 설정 → 일반 → 권한에서 손쉬운 사용을 허용해 주세요", "To scroll automatically, allow Accessibility in Epp Settings → General → Permissions"),
+        ("완료 ↩", "Done ↩"),
+        ("취소 esc", "Cancel esc"),
         ("스크린샷", "Screenshot"),
         ("이미지를 열지 못했어요", "Couldn't open the image"),
         ("캡처 보관함에 넣었어요 · 표시를 그린 뒤 ⌘C로 복사해요", "Added to the Capture Library · mark it up, then copy with ⌘C"),

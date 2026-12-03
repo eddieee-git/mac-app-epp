@@ -19,6 +19,9 @@ public final class GrabbyModule: NSObject, EppModule {
         EppPermissionNeed(.screenRecording, required: true,
                           reasonKo: "화면을 찍기 (화이트보드는 없어도 돼요)",
                           reasonEn: "Capture the screen (the whiteboard works without it)"),
+        EppPermissionNeed(.accessibility, required: false,
+                          reasonKo: "스크롤 캡처에서 자동으로 내리기 (없으면 직접 내려요)",
+                          reasonEn: "Scroll automatically in scrolling capture (you scroll yourself without it)"),
     ]
 
     private let context: EppContext
@@ -26,6 +29,8 @@ public final class GrabbyModule: NSObject, EppModule {
     private var hotKeyItems: [HotKeyAction: NSMenuItem] = [:]
     private var hotKeySubscription: AnyCancellable?
     private var session: CaptureSession?
+    private var scrollPicker: ScrollAreaPicker?
+    private var scrollSession: ScrollCaptureSession?
     private var library: LibraryWindowController?
     private let settings: AppSettings
     private var observers: [NSObjectProtocol] = []
@@ -103,6 +108,7 @@ public final class GrabbyModule: NSObject, EppModule {
         case .captureTimer: startTimer(seconds: settings.timerSeconds)
         case .whiteboard: openWhiteboard()
         case .readCode: readCode()
+        case .scrollCapture: captureScrolling()
         }
     }
 
@@ -128,6 +134,8 @@ public final class GrabbyModule: NSObject, EppModule {
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers.removeAll()
         if timerRunning { cancelTimer() }
+        scrollPicker?.cancel()
+        scrollSession?.cancel()
         library?.close()
         library = nil
         PinWindow.closeAll()
@@ -143,8 +151,10 @@ public final class GrabbyModule: NSObject, EppModule {
         let frontWindow = item(HotKeyAction.captureWindow.title, action: #selector(captureFrontWindow))
         let whiteboard = item(HotKeyAction.whiteboard.title, action: #selector(openWhiteboard))
         let qr = item(HotKeyAction.readCode.title, action: #selector(readCode))
-        hotKeyItems = [.captureArea: capture, .repeatLastArea: repeatLast, .captureFullScreen: fullScreen, .captureWindow: frontWindow, .whiteboard: whiteboard, .readCode: qr]
-        [capture, repeatLast, fullScreen, frontWindow, whiteboard, qr].forEach(menu.addItem)
+        let scrolling = item(HotKeyAction.scrollCapture.title, action: #selector(captureScrolling))
+        hotKeyItems = [.captureArea: capture, .repeatLastArea: repeatLast, .captureFullScreen: fullScreen, .captureWindow: frontWindow,
+                       .whiteboard: whiteboard, .readCode: qr, .scrollCapture: scrolling]
+        [capture, repeatLast, fullScreen, frontWindow, scrolling, whiteboard, qr].forEach(menu.addItem)
         let timer = NSMenuItem(title: L("타이머 캡처"), action: nil, keyEquivalent: "")
         let timerMenu = NSMenu()
         let timerNow = item(L("타이머 캡처 (설정한 시간)"), action: #selector(captureWithConfiguredTimer))
@@ -359,6 +369,31 @@ public final class GrabbyModule: NSObject, EppModule {
         startSession(.window(window.rect, window.name, window.id))
     }
     @objc private func openWhiteboard() { startSession(.whiteboard) }
+
+    /// 스크롤 캡처: 영역을 고르면 내리면서 찍어 한 장으로 잇는다. 끝나면 탭에 넣고 복사한 뒤 보관함을 보여 준다.
+    @objc private func captureScrolling() {
+        guard session == nil, !isPreparingSession, scrollPicker == nil, scrollSession == nil else { return }
+        guard ScreenCapturer.hasPermission else { askForPermission(); return }
+        let front = NSWorkspace.shared.frontmostApplication
+        let picker = ScrollAreaPicker { [weak self] rect, screen in
+            guard let self else { return }
+            scrollPicker = nil
+            if front?.processIdentifier != ProcessInfo.processInfo.processIdentifier { front?.activate() }
+            guard let rect, let screen else { return }
+            let capture = ScrollCaptureSession(rect: rect, screen: screen) { [weak self] result in
+                guard let self else { return }
+                scrollSession = nil
+                guard let result else { return }
+                save(result)
+                if library == nil { library = LibraryWindowController() }
+                library?.showWithoutFocus()
+            }
+            scrollSession = capture
+            capture.start()
+        }
+        scrollPicker = picker
+        picker.show()
+    }
 
     /// 마지막으로 고른 영역을 편집 없이 바로 다시 찍어 복사한다.
     @objc private func repeatLastArea() {

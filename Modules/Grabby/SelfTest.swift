@@ -56,6 +56,7 @@ enum SelfTest {
             ("KeyTests.defaultShortcutsDoNotCollide", SelfTest_KeyTests.test_defaultShortcutsDoNotCollide),
             ("KeyTests.displayText", SelfTest_KeyTests.test_displayText),
             ("KeyTests.stitchesScreens", SelfTest_KeyTests.test_stitchesScreens),
+            ("ScrollTests.stitchesScrolledFrames", SelfTest_ScrollTests.test_stitchesScrolledFrames),
             ("KeyTests.clipboardKeepsSizeAndScale", SelfTest_KeyTests.test_clipboardKeepsSizeAndScale),
             ("StoreTests.pruneOldKeepsRecentAndKept", SelfTest_StoreTests.test_pruneOldKeepsRecentAndKept),
             ("KeyTests.codeLinksOpenOnlyWebAddresses", SelfTest_KeyTests.test_codeLinksOpenOnlyWebAddresses),
@@ -524,5 +525,62 @@ extension SelfTest {
         expect(a.looksSame(as: b), "글자만 바뀌면 탭을 다시 만들지 않음")
         b.isKept = true
         expect(!a.looksSame(as: b), "★가 바뀌면 탭을 다시 만듦")
+    }
+}
+
+/// 스크롤 캡처 잇기: 긴 그림을 위·아래 고정 띠가 있는 작은 화면들로 잘라 넣고, 다시 원래대로 이어지는지 본다.
+@MainActor
+enum SelfTest_ScrollTests {
+    static func expect(_ c: @autoclosure () throws -> Bool, _ m: String = "", line: Int = #line) { SelfTest.expect(try c(), m, line: line) }
+    static func require<T>(_ v: T?) throws -> T { guard let v else { throw SelfTest.Missing() }; return v }
+
+    static let width = 120
+
+    /// 줄마다 다른 무늬. 500..<560은 흰 줄(빈 곳).
+    static func pageRow(_ row: Int) -> [UInt8] {
+        (0..<width).flatMap { x -> [UInt8] in
+            if (500..<560).contains(row) { return [255, 255, 255, 255] }
+            let v = UInt32(truncatingIfNeeded: (row &* 2_654_435_761) ^ (x &* 40503) ^ (row * x))
+            return [UInt8(v & 0xFF), UInt8((v >> 8) & 0xFF), UInt8((v >> 16) & 0xFF), 255]
+        }
+    }
+
+    static func fixedRow(_ row: Int, footer: Bool) -> [UInt8] {
+        (0..<width).flatMap { x -> [UInt8] in footer ? [20, UInt8(x), UInt8(row * 7 % 256), 255] : [UInt8(row * 5 % 256), 200, UInt8(x), 255] }
+    }
+
+    static func image(_ rows: [[UInt8]]) -> CGImage? {
+        var bytes = rows.flatMap { $0 }
+        return bytes.withUnsafeMutableBytes { buffer -> CGImage? in
+            CGContext(data: buffer.baseAddress, width: width, height: rows.count, bitsPerComponent: 8, bytesPerRow: width * 4,
+                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage()
+        }
+    }
+
+    /// 머리 30줄 + 페이지[offset ..< offset+250] + 꼬리 20줄
+    static func frame(_ offset: Int) -> CGImage? {
+        image((0..<30).map { fixedRow($0, footer: false) } + (offset..<offset + 250).map(pageRow) + (0..<20).map { fixedRow($0, footer: true) })
+    }
+
+    static func test_stitchesScrolledFrames() throws {
+        let stitcher = try require(ScrollStitcher(first: try require(frame(0))))
+        expect(stitcher.add(try require(frame(0))) == .same, "그대로면 움직이지 않음")
+        var offset = 0
+        for step in [90, 120, 60, 200, 150, 130] {
+            offset += step
+            expect(stitcher.add(try require(frame(offset))) == .moved(step), "\(step)줄 내림")
+        }
+        expect(stitcher.header == 30 && stitcher.footer == 20, "고정 띠 찾기 \(stitcher.header)/\(stitcher.footer)")
+        expect(stitcher.add(try require(frame(offset + 400))) == .lost, "너무 많이 내리면 못 찾음")
+        expect(stitcher.add(try require(frame(offset - 50))) == .backward, "위로 올리면 잇지 않음")
+        let result = try require(stitcher.makeImage())
+        let expected = try require(image((0..<30).map { fixedRow($0, footer: false) } + (0..<offset + 250).map(pageRow)
+                                          + (0..<20).map { fixedRow($0, footer: true) }))
+        expect(result.height == expected.height, "길이 \(result.height) = \(expected.height)")
+        let a = try require(ScrollStitcher.rows(result, ignoreRight: 0)), b = try require(ScrollStitcher.rows(expected, ignoreRight: 0))
+        expect(a.hashes == b.hashes, "이은 그림이 원래 페이지와 같음")
+
+        let short = try require(ScrollStitcher(first: try require(frame(0)), maxHeight: 400))
+        expect(short.add(try require(frame(200))) == .full, "최대 길이에서 멈춤")
     }
 }

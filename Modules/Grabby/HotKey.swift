@@ -4,7 +4,7 @@ import EppKit
 
 /// 전역 단축키로 실행할 수 있는 동작.
 enum HotKeyAction: String, CaseIterable {
-    case captureArea, repeatLastArea, captureFullScreen, captureWindow, captureTimer, whiteboard, readCode
+    case captureArea, repeatLastArea, captureFullScreen, captureWindow, captureTimer, whiteboard, readCode, scrollCapture
 
     var title: String {
         switch self {
@@ -15,6 +15,7 @@ enum HotKeyAction: String, CaseIterable {
         case .captureTimer: return L("타이머 캡처")
         case .whiteboard: return L("화이트보드")
         case .readCode: return L("QR 코드 읽기")
+        case .scrollCapture: return L("스크롤 캡처")
         }
     }
 }
@@ -32,6 +33,7 @@ extension KeyCombo {
             // 한국어 자판에서 ₩가 찍히는 키(ANSI 자판의 `)
             HotKeyAction.whiteboard.rawValue: KeyCombo(keyCode: UInt32(kVK_ANSI_Grave), modifiers: shiftCommand, key: "`"),
             HotKeyAction.readCode.rawValue: KeyCombo(keyCode: UInt32(kVK_ANSI_6), modifiers: shiftCommand, key: "6"),
+            HotKeyAction.scrollCapture.rawValue: KeyCombo(keyCode: UInt32(kVK_ANSI_7), modifiers: shiftCommand, key: "7"),
         ]
     }()
 
