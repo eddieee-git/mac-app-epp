@@ -203,7 +203,7 @@ enum ViewerSettingsTabs {
     @MainActor
     static func tabs(settings: ViewerSettings) -> [EppSettingsTab] {
         [
-            EppSettingsTab("general", L("일반"), keywords: [L("바탕"), L("슬라이드쇼"), L("즐겨찾기 폴더"), L("Finder에서 열기")]) {
+            EppSettingsTab("general", L("일반"), keywords: [L("바탕"), L("슬라이드쇼"), L("즐겨찾기 폴더"), L("Finder에서 열기"), L("Finder에서 열리지 않을 때")]) {
                 ViewerGeneralTab(settings: settings)
             },
             EppSettingsTab("shortcuts", L("단축키"), keywords: [L("이미지 보기 열기"), L("창 안에서")]) {
@@ -254,6 +254,15 @@ struct ViewerGeneralTab: View {
                 Text(L("Finder에서 이미지를 오른쪽 클릭 → 다음으로 열기 → Epp를 고르면 그 폴더가 열리고 그 이미지부터 보여요. Dock의 Epp 아이콘에 끌어다 놓아도 돼요."))
                     .font(.caption).foregroundStyle(.secondary)
                 Text(L("데스크톱·다운로드·문서 폴더를 처음 열 때 macOS가 접근을 물어요. 허용을 누르세요."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section(L("Finder에서 열리지 않을 때")) {
+                Label(L("“Apple이 확인할 수 없어 열지 않았다”는 창이 나오면 휴지통으로 이동이 아니라 완료를 누르세요. 파일은 괜찮아요."),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                Text(L("미리보기에서 저장했거나 인터넷·메신저로 받은 이미지에는 macOS가 표시를 붙여요. Epp는 Apple 공증이 없어서, 표시가 붙은 파일은 Finder가 Epp에 넘겨주지 않아요."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Text(L("이미지 보기 안에서 폴더나 이미지 열기…(⌘O)나 폴더 추가…로 그 폴더를 열면 막히지 않아요. Epp가 직접 읽기 때문이에요."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -314,7 +323,7 @@ struct ViewerGettingStarted: View {
             .init(L("이미지 보기 열기"), done: settings.openedOnce, action: (L("열기"), open)),
             .init(L("왼쪽에서 폴더를 고르고 ← →로 넘겨 보기"), done: browsed >= 3),
             .init(L("자주 보는 폴더는 폴더 추가…로 즐겨찾기에 넣기"), done: !settings.favorites.isEmpty),
-        ], footer: L("Finder에서 이미지를 오른쪽 클릭 → 다음으로 열기 → Epp로도 열 수 있어요."))
+        ], footer: L("Finder에서 이미지를 오른쪽 클릭 → 다음으로 열기 → Epp로도 열 수 있어요. macOS가 막으면 이미지 보기 안에서 폴더나 이미지 열기…(⌘O)로 여세요."))
         .onAppear { browsed = settings.browseCount }
         .onReceive(poll) { _ in browsed = settings.browseCount }
     }

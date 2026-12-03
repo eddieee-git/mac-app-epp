@@ -120,8 +120,15 @@ enum Localization {
         // 시작하기
         ("왼쪽에서 폴더를 고르고 ← →로 넘겨 보기", "Pick a folder on the left and browse with ← →"),
         ("자주 보는 폴더는 폴더 추가…로 즐겨찾기에 넣기", "Add folders you use often with Add Folder…"),
-        ("Finder에서 이미지를 오른쪽 클릭 → 다음으로 열기 → Epp로도 열 수 있어요.",
-         "You can also right-click an image in Finder → Open With → Epp."),
+        ("Finder에서 이미지를 오른쪽 클릭 → 다음으로 열기 → Epp로도 열 수 있어요. macOS가 막으면 이미지 보기 안에서 폴더나 이미지 열기…(⌘O)로 여세요.",
+         "You can also right-click an image in Finder → Open With → Epp. If macOS blocks it, use Open Folder or Image… (⌘O) inside the Image Viewer."),
+        ("Finder에서 열리지 않을 때", "If Finder can't open it"),
+        ("“Apple이 확인할 수 없어 열지 않았다”는 창이 나오면 휴지통으로 이동이 아니라 완료를 누르세요. 파일은 괜찮아요.",
+         "If you see “Apple could not verify … Not Opened”, click Done, not Move to Trash. The file is fine."),
+        ("미리보기에서 저장했거나 인터넷·메신저로 받은 이미지에는 macOS가 표시를 붙여요. Epp는 Apple 공증이 없어서, 표시가 붙은 파일은 Finder가 Epp에 넘겨주지 않아요.",
+         "macOS marks images saved in Preview or received from the internet or messengers. Epp isn't notarized by Apple, so Finder won't hand marked files to Epp."),
+        ("이미지 보기 안에서 폴더나 이미지 열기…(⌘O)나 폴더 추가…로 그 폴더를 열면 막히지 않아요. Epp가 직접 읽기 때문이에요.",
+         "Open that folder inside the Image Viewer with Open Folder or Image… (⌘O) or Add Folder… and it works, because Epp reads the files itself."),
     ]
 }
 

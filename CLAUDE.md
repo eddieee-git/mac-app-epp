@@ -202,6 +202,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 별표는 Finder 태그 "Epp ★"(파일에 붙어서 다른 앱에서도 보인다). 휴지통은 `NSWorkspace.recycle`, 알림의 되돌리기로 제자리.
 - 다른 기능 잇기: `.annotateImage`·`.pinImage` → 캡처(보관함에 넣기·화면에 띄우기). Finder "다음으로 열기"·Dock에 끌어 놓기 → `.openImage`(Info.plist `CFBundleDocumentTypes`, Alternate).
 - 즐겨찾기 기본에 캡처 보관함은 넣지 않았다(암호화돼 있어 이미지로 못 읽는다).
+- Finder로 열기는 **quarantine 표시가 붙은 파일**(미리보기가 저장한 것 0082, 받은 것)이면 macOS가 막는다("Not Opened", syspolicyd `temporarySigning type=3`). dmg로 설치해 Gatekeeper 평가를 받은 Epp만 그렇고 build의 Epp Dev는 안 막혀 여기서는 재현이 안 된다. 공증 없이는 못 고친다. 설정 일반 "Finder에서 열리지 않을 때"에 안내하고 창 안 ⌘O로 열게 한다.
 - 시험: `-debugViewerFolder <폴더>`로 그 폴더를 열고 켠다.
 
 ## 화면 규칙 (모든 기능이 같게)
