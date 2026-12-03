@@ -69,6 +69,18 @@ enum ViewerSelfTest {
         expect(ImageFiles.setStarred(true, a10) && ImageFiles.isStarred(a10), "별표 붙이기(Finder 태그)")
         expect(ImageFiles.setStarred(false, a10) && !ImageFiles.isStarred(a10), "별표 빼기")
 
+        print("조심할 파일 표시")
+        let qName = ImageFiles.quarantineName
+        let qValue = Data("0082;6b10f8a2;Preview;".utf8)
+        for name in ["a2.png", "메모.txt"] {
+            let path = dir.appendingPathComponent(name).path
+            _ = qValue.withUnsafeBytes { setxattr(path, qName, $0.baseAddress, qValue.count, 0, 0) }
+        }
+        expect(ImageFiles.hasQuarantine(dir.appendingPathComponent("a2.png")), "시험 표시 붙이기")
+        expect(ImageFiles.clearQuarantine(in: dir) == 1, "이미지 하나만 지움")
+        expect(!ImageFiles.hasQuarantine(dir.appendingPathComponent("a2.png")), "이미지 표시 지워짐")
+        expect(ImageFiles.hasQuarantine(dir.appendingPathComponent("메모.txt")), "이미지 아닌 파일은 그대로")
+
         print("넘기기")
         let suite = "viewer-selftest-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -87,6 +99,8 @@ enum ViewerSelfTest {
         expect(model.current?.name == "b.png" && model.index == 0, "정렬을 바꿔도 보던 이미지 그대로")
         expect(settings.sort(for: dir).ascending == false, "폴더마다 정렬 기억")
         expect(settings.lastFolder == dir.standardizedFileURL.path, "마지막 폴더 기억")
+        expect(settings.quarantineFolders.contains(dir.standardizedFileURL), "연 폴더는 표시 지우기 목록에")
+        expect(settings.clearQuarantine == false, "표시 지우기는 기본 끔")
         _ = ImageFiles.setStarred(true, dir.appendingPathComponent("a2.png"))
         model.reload()
         model.showStarredOnly = true

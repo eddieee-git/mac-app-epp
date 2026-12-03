@@ -64,6 +64,13 @@ final class ViewerModel: ObservableObject {
         settings.lastFolder = folder.path
         reveal(folder)
         reload(keep: select)
+        settings.rememberOpened(folder)
+        if settings.clearQuarantine {
+            DispatchQueue.global(qos: .utility).async {
+                let cleared = ImageFiles.clearQuarantine(in: folder)
+                if cleared > 0 { EppLog.write("이미지 보기", "조심할 파일 표시 지움: \(cleared)개") }
+            }
+        }
         if current == nil, select != nil { showStarredOnly = false }
     }
 

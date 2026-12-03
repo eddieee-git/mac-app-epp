@@ -203,6 +203,8 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 다른 기능 잇기: `.annotateImage`·`.pinImage` → 캡처(보관함에 넣기·화면에 띄우기). Finder "다음으로 열기"·Dock에 끌어 놓기 → `.openImage`(Info.plist `CFBundleDocumentTypes`, Alternate).
 - 즐겨찾기 기본에 캡처 보관함은 넣지 않았다(암호화돼 있어 이미지로 못 읽는다).
 - Finder로 열기는 **quarantine 표시가 붙은 파일**(미리보기가 저장한 것 0082, 받은 것)이면 macOS가 막는다("Not Opened", syspolicyd `temporarySigning type=3`). dmg로 설치해 Gatekeeper 평가를 받은 Epp만 그렇고 build의 Epp Dev는 안 막혀 여기서는 재현이 안 된다. 공증 없이는 못 고친다. 설정 일반 "Finder에서 열리지 않을 때"에 안내하고 창 안 ⌘O로 열게 한다.
+  설정 "Finder에서도 열리게 표시 지우기"(`clearQuarantine`, 기본 끔)를 켜면 늘 있는 곳·즐겨찾기·연 적 있는 폴더(`openedFolders`, 최근 50개)의
+  **바로 안 이미지 파일만** 표시를 지운다(폴더를 열 때 + 1분마다, `ImageFiles.clearQuarantine`). 하위 폴더·이미지 아닌 파일·링크는 건드리지 않는다.
 - 시험: `-debugViewerFolder <폴더>`로 그 폴더를 열고 켠다.
 
 ## 화면 규칙 (모든 기능이 같게)

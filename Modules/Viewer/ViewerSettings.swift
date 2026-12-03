@@ -32,6 +32,23 @@ final class ViewerSettings: ObservableObject {
     @Published var background: Background { didSet { defaults.set(background.rawValue, forKey: "background") } }
     /// 슬라이드쇼에서 한 장을 보여 주는 시간(초)
     @Published var slideshowSeconds: Double { didSet { defaults.set(slideshowSeconds, forKey: "slideshowSeconds") } }
+    /// 이미지 보기로 연 폴더의 이미지에서 macOS "조심할 파일" 표시를 지운다(Finder 더블클릭으로 Epp가 열 수 있게). 기본 끔.
+    @Published var clearQuarantine: Bool { didSet { defaults.set(clearQuarantine, forKey: "clearQuarantine") } }
+    /// 이미지 보기로 연 적 있는 폴더(최근 50개). 표시 지우기가 켜져 있으면 여기에 새로 생긴 이미지도 1분마다 지운다.
+    private(set) var openedFolders: [String] { didSet { defaults.set(openedFolders, forKey: "openedFolders") } }
+
+    func rememberOpened(_ folder: URL) {
+        let path = folder.standardizedFileURL.path
+        openedFolders = [path] + openedFolders.filter { $0 != path }.prefix(49)
+    }
+
+    /// 표시를 지울 폴더: 늘 있는 곳·즐겨찾기·연 적 있는 폴더(바로 안만).
+    var quarantineFolders: [URL] {
+        var seen = Set<String>()
+        return (ViewerPlaces.builtIn.map(\.path) + favorites + openedFolders)
+            .filter { seen.insert($0).inserted }
+            .map { URL(fileURLWithPath: $0) }
+    }
     /// 이미지 보기 창을 여는 전역 단축키. 기본은 없음.
     @Published var openHotKey: KeyCombo? {
         didSet { defaults.set(openHotKey.flatMap { try? JSONEncoder().encode($0) }, forKey: "openHotKey") }
@@ -66,6 +83,8 @@ final class ViewerSettings: ObservableObject {
         favorites = defaults.stringArray(forKey: "favorites") ?? []
         background = Background(rawValue: defaults.string(forKey: "background") ?? "") ?? .dark
         slideshowSeconds = defaults.object(forKey: "slideshowSeconds") as? Double ?? 3
+        clearQuarantine = defaults.bool(forKey: "clearQuarantine")
+        openedFolders = defaults.stringArray(forKey: "openedFolders") ?? []
         openHotKey = defaults.data(forKey: "openHotKey").flatMap { try? JSONDecoder().decode(KeyCombo.self, from: $0) }
         sortByFolder = defaults.dictionary(forKey: "sortByFolder") as? [String: String] ?? [:]
     }

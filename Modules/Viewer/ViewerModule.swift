@@ -21,6 +21,7 @@ public final class ViewerModule: NSObject, EppModule {
     private var subscriptions: Set<AnyCancellable> = []
     private var searchIndex: [ImageFile] = []
     private var indexTimer: Timer?
+    private var quarantineTimer: Timer?
 
     public required init(context: EppContext) {
         self.context = context
@@ -40,6 +41,15 @@ public final class ViewerModule: NSObject, EppModule {
         indexTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.rebuildSearchIndex() }
         }
+        // 표시 지우기가 켜져 있으면 1분마다 늘 있는 곳·즐겨찾기·연 적 있는 폴더의 새 이미지에서 표시를 지운다.
+        quarantineTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.clearQuarantineNow() }
+        }
+        settings.$clearQuarantine
+            .dropFirst()
+            .filter { $0 }
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.clearQuarantineNow() } }
+            .store(in: &subscriptions)
         // -debugViewerFolder <경로> : 시험용으로 그 폴더를 바로 연다.
         if let path = UserDefaults.standard.string(forKey: "debugViewerFolder") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
@@ -53,6 +63,8 @@ public final class ViewerModule: NSObject, EppModule {
         hotKey = nil
         indexTimer?.invalidate()
         indexTimer = nil
+        quarantineTimer?.invalidate()
+        quarantineTimer = nil
         window?.close()
         window = nil
         model?.windowClosed()
@@ -178,6 +190,15 @@ public final class ViewerModule: NSObject, EppModule {
             }
     }
 
+    private func clearQuarantineNow() {
+        guard settings.clearQuarantine else { return }
+        let folders = settings.quarantineFolders
+        DispatchQueue.global(qos: .utility).async {
+            let cleared = folders.reduce(0) { $0 + ImageFiles.clearQuarantine(in: $1) }
+            if cleared > 0 { EppLog.write("이미지 보기", "조심할 파일 표시 지움: \(cleared)개") }
+        }
+    }
+
     private func rebuildSearchIndex() {
         let roots = ViewerPlaces.builtIn.map(\.path) + settings.favorites
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -203,7 +224,7 @@ enum ViewerSettingsTabs {
     @MainActor
     static func tabs(settings: ViewerSettings) -> [EppSettingsTab] {
         [
-            EppSettingsTab("general", L("일반"), keywords: [L("바탕"), L("슬라이드쇼"), L("즐겨찾기 폴더"), L("Finder에서 열기"), L("Finder에서 열리지 않을 때")]) {
+            EppSettingsTab("general", L("일반"), keywords: [L("바탕"), L("슬라이드쇼"), L("즐겨찾기 폴더"), L("Finder에서 열기"), L("Finder에서 열리지 않을 때"), L("Finder에서도 열리게 표시 지우기")]) {
                 ViewerGeneralTab(settings: settings)
             },
             EppSettingsTab("shortcuts", L("단축키"), keywords: [L("이미지 보기 열기"), L("창 안에서")]) {
@@ -263,6 +284,9 @@ struct ViewerGeneralTab: View {
                 Text(L("미리보기에서 저장했거나 인터넷·메신저로 받은 이미지에는 macOS가 표시를 붙여요. Epp는 Apple 공증이 없어서, 표시가 붙은 파일은 Finder가 Epp에 넘겨주지 않아요."))
                     .font(.caption).foregroundStyle(.secondary)
                 Text(L("이미지 보기 안에서 폴더나 이미지 열기…(⌘O)나 폴더 추가…로 그 폴더를 열면 막히지 않아요. Epp가 직접 읽기 때문이에요."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle(L("Finder에서도 열리게 표시 지우기"), isOn: $settings.clearQuarantine)
+                Text(L("켜면 데스크톱·다운로드·사진·문서, 즐겨찾기 폴더, 이미지 보기로 연 적 있는 폴더(최근 50개)의 이미지에서 macOS 표시를 지워요(1분마다). 그 뒤로는 Finder에서 더블클릭해도 Epp로 열려요. 이미지 파일만 지우고 앱·문서 등 다른 파일은 건드리지 않아요."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

@@ -180,6 +180,29 @@ enum ImageFiles {
         ((try? url.resourceValues(forKeys: [.tagNamesKey]))?.tagNames ?? []).contains(starTag)
     }
 
+    // MARK: 조심할 파일 표시
+
+    static let quarantineName = "com.apple.quarantine"
+
+    static func hasQuarantine(_ url: URL) -> Bool {
+        getxattr(url.path, quarantineName, nil, 0, 0, XATTR_NOFOLLOW) >= 0
+    }
+
+    /// 폴더 바로 안의 이미지 파일에서만 표시를 지운다(하위 폴더·이미지 아닌 파일·링크는 건드리지 않는다). 지운 수를 돌려준다.
+    @discardableResult
+    static func clearQuarantine(in folder: URL) -> Int {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey, .contentTypeKey]
+        guard let items = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys) else { return 0 }
+        var cleared = 0
+        for url in items {
+            guard let values = try? url.resourceValues(forKeys: Set(keys)),
+                  values.isRegularFile == true, values.isSymbolicLink != true, isImage(url),
+                  hasQuarantine(url) else { continue }
+            if removexattr(url.path, quarantineName, XATTR_NOFOLLOW) == 0 { cleared += 1 }
+        }
+        return cleared
+    }
+
     @discardableResult
     static func setStarred(_ starred: Bool, _ url: URL) -> Bool {
         var tags = (try? url.resourceValues(forKeys: [.tagNamesKey]))?.tagNames ?? []
