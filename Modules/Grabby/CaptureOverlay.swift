@@ -148,12 +148,13 @@ final class OverlayWindow: NSPanel {
         overlay = OverlayView(shot: shot, blank: blank)
         self.session = session
         super.init(contentRect: shot.screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        level = .screenSaver
         isOpaque = true
         hasShadow = false
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         isFloatingPanel = true
+        // isFloatingPanel이 level을 .floating(3)으로 되돌리므로 그 뒤에 정한다. 앞에 두면 경고창(8)이 덮개 위에 떠서 클릭을 가로챘다.
+        level = .screenSaver
         becomesKeyOnlyIfNeeded = false
         acceptsMouseMovedEvents = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
