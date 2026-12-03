@@ -9,6 +9,8 @@ enum Localization {
 
     static let pairs: [(String, String)] = [
         ("스크린샷", "Screenshot"),
+        ("이미지를 열지 못했어요", "Couldn't open the image"),
+        ("캡처 보관함에 넣었어요 · 표시를 그린 뒤 ⌘C로 복사해요", "Added to the Capture Library · mark it up, then copy with ⌘C"),
         // Epp
         ("%@로 영역을 골라 캡처하기", "Pick an area and capture it with %@"),
         ("⇧⌘3·4·5는 macOS 스크린샷과 겹쳐요. 단축키 탭에서 ⌃⌘ 묶음으로 바꿀 수 있어요.", "⇧⌘3·4·5 clash with macOS screenshots. You can switch to the ⌃⌘ set in the Shortcuts tab."),

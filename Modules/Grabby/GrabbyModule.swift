@@ -2,6 +2,7 @@ import AppKit
 import Carbon
 import Combine
 import EppKit
+import ImageIO
 import SwiftUI
 
 /// 캡처(옛 Grabby): 찍고, 그리고, 바로 붙여 넣는 화면 캡처. 원래 단독 앱(eddieee-git/mac-app-grabby)의 AppDelegate를
@@ -524,6 +525,45 @@ public final class GrabbyModule: NSObject, EppModule {
                     self?.library?.select(item.id)
                 }
             }
+    }
+
+    /// 다른 기능의 부탁: 이미지 보기에서 보던 이미지를 캡처 보관함에 넣어 표시하기, 화면에 띄우기.
+    public func handle(request: EppRequest) -> Bool {
+        switch request {
+        case .annotateImage(let url):
+            guard let image = Self.loadImage(url) else { Toast.show(L("이미지를 열지 못했어요")); return true }
+            // 사진은 화면 캡처보다 훨씬 커서, 화면 배율(보통 2)로 넣어야 편집 창에서 알맞은 크기로 보인다.
+            let scale = NSScreen.main?.backingScaleFactor ?? 2
+            let item = CaptureStore.shared.add(image, scale: scale).item
+            openLibrary()
+            library?.select(item.id)
+            Toast.show(L("캡처 보관함에 넣었어요 · 표시를 그린 뒤 ⌘C로 복사해요"))
+            return true
+        case .pinImage(let url):
+            guard let image = Self.loadImage(url), let screen = NSScreen.main else { Toast.show(L("이미지를 열지 못했어요")); return true }
+            // 화면의 절반 안쪽 크기로 가운데에 띄운다.
+            let visible = screen.visibleFrame
+            let fit = min(1, visible.width * 0.5 / CGFloat(image.width), visible.height * 0.5 / CGFloat(image.height))
+            let size = CGSize(width: max(80, CGFloat(image.width) * fit), height: max(60, CGFloat(image.height) * fit))
+            let frame = CGRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2, width: size.width, height: size.height)
+            PinWindow.show(image, scale: CGFloat(image.width) / size.width, at: frame)
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// 이미지 파일을 사진 방향(EXIF)에 맞춰 연다.
+    private static func loadImage(_ url: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
+        let side = max(props[kCGImagePropertyPixelWidth] as? Int ?? 0, props[kCGImagePropertyPixelHeight] as? Int ?? 0)
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(side, 1),
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     /// epp://grabby/area — 영역 캡처(직접 영역을 골라야 찍힘), epp://grabby/library — 탭 창.

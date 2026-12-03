@@ -185,6 +185,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     /// 웹페이지나 다른 앱도 이 주소를 열 수 있다. 그래서 기능은 창 열기처럼 해가 없는 명령만 받고(모르는 명령은 무시),
     /// 여기서는 짧은 시간에 몰려오는 주소를 막는다(스티커를 수백 개 만들게 하는 등).
     func application(_ application: NSApplication, open urls: [URL]) {
+        // Finder에서 이미지를 "다음으로 열기 → Epp"로 열거나 Dock 아이콘에 끌어다 놓은 파일: 이미지 보기로 연다.
+        // 여러 개면 첫 파일만(같은 폴더의 나머지는 ← →로 넘겨 본다).
+        if let file = urls.first(where: \.isFileURL) {
+            _ = manager.send(.openImage(file), from: "epp")
+        }
         for url in urls where url.scheme == "epp" {
             guard urlGate.allow() else {
                 EppLog.write("Epp", "주소가 너무 많이 와서 무시: \(url.host ?? "")\(url.path)")

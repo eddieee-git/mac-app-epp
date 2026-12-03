@@ -192,10 +192,22 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 정보 탭의 보관함 크기·캡처 폴더 열기는 저장 탭으로 옮겼다. 점검은 업데이트·AppPresence 묶음을 뺐다.
 - 그린 표시를 누르면 고르고 끌면 옮긴다. 고른 네모·타원·형광펜·모자이크·흐림은 손잡이 8개, 선·화살표는 두 끝으로 크기·모양을 바꾼다(`Annotation.handles`·`reshaped`, Shift로 정사각형·45도). 눈으로 확인: `-debugAnnotations YES`.
 
+## Viewer (Modules/Viewer) = 이미지 보기
+
+새로 만든 기능(원본 앱 없음). ACDSee처럼 왼쪽 폴더 · 위 작은 그림 줄 · 아래 큰 이미지. 같은 폴더 이미지를 ← →로 넘겨 보는 게 주 용도.
+- 파일: `ViewerSettings`(즐겨찾기·바탕·폴더별 정렬·마지막 폴더/파일), `ImageFiles`(목록·작은 그림·EXIF 정보·별표), `ImageStage`(AppKit 확대·비교),
+  `ViewerModel`(넘기기·미리 읽기 5장·휴지통 되돌리기·슬라이드쇼), `ViewerWindow`(창·키·SwiftUI 화면), `ViewerModule`.
+- 키: ← → 이미지, ↑ ↓ 폴더, Space 크게 보기, + - 0 9 확대, R/⇧R 돌리기, S 별표, I 정보, C 비교, P 슬라이드쇼, E 캡처로 표시, T 화면에 띄우기,
+  ⌘C 복사, ⌘⌫ 휴지통, ⌘R Finder, Return 기본 앱. **글자 키는 키 자리(keyCode)로 읽는다**(한글 입력 중이면 I가 "ㅑ"로 와서 안 먹었다. `keyName`).
+- 별표는 Finder 태그 "Epp ★"(파일에 붙어서 다른 앱에서도 보인다). 휴지통은 `NSWorkspace.recycle`, 알림의 되돌리기로 제자리.
+- 다른 기능 잇기: `.annotateImage`·`.pinImage` → 캡처(보관함에 넣기·화면에 띄우기). Finder "다음으로 열기"·Dock에 끌어 놓기 → `.openImage`(Info.plist `CFBundleDocumentTypes`, Alternate).
+- 즐겨찾기 기본에 캡처 보관함은 넣지 않았다(암호화돼 있어 이미지로 못 읽는다).
+- 시험: `-debugViewerFolder <폴더>`로 그 폴더를 열고 켠다.
+
 ## 화면 규칙 (모든 기능이 같게)
 
 - **기능 이름은 하는 일로**: 화면에는 앱 이름(Keepy, Peeky) 대신 기능 이름을 쓴다. `EppModuleInfo`의 `nameKo`/`nameEn`.
-  클립보드(Keepy) · 메뉴바(Peeky) · 타이머(Clocky) · 스티커(Floaty) · 캡처(Grabby).
+  클립보드(Keepy) · 메뉴바(Peeky) · 타이머(Clocky) · 스티커(Floaty) · 캡처(Grabby) · 이미지 보기(Viewer).
   코드 폴더·클래스·id·`storageName`(데이터 폴더, 로그 이름)은 옛 이름 그대로 둔다(바꾸면 저장한 설정과 데이터를 못 찾는다).
   화면 문구에 앱 이름을 쓰지 않는다. 기능이 아니라 앱 전체를 말할 때는 "Epp".
 - **권한은 Epp 한 곳에서**: Mac은 권한을 Epp 앱 하나에 준다. 기능은 `static var permissionNeeds`로 무엇을 왜 쓰는지만 알리고,
@@ -248,6 +260,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 ## 남은 일
 
 - [ ] 캡처: 실제 캡처(화면 기록 권한 허용 뒤)·탭 창·띄운 캡처를 확인
+- [ ] 이미지 보기: 실제 사진 폴더(데스크톱 등 접근 묻기), Finder "다음으로 열기", 캡처로 표시·띄우기, 슬라이드쇼를 실제로 눌러 확인
 - [ ] 타이머: 남은 시간 메뉴바 항목, 캘린더 권한 묻기를 실제로 확인
 - [ ] 스티커: 앱 메뉴 합치기(⌘D·서식 등)와 알람 알림을 실제로 눌러 확인
 - [ ] Peeky를 실제로 켜서 확인(권한, 그룹 아이콘, 숨기기·정리, 끄고 켤 때 아이콘이 깨끗이 사라지는지)

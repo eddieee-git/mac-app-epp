@@ -90,4 +90,10 @@ public struct EppSearchResult: Identifiable {
 public enum EppRequest: Sendable {
     /// 이 글로 새 스티커를 만든다(스티커 기능).
     case makeSticky(text: String)
+    /// 이 이미지 파일을 이미지 보기로 연다(Finder의 "다음으로 열기 → Epp" 등).
+    case openImage(URL)
+    /// 이 이미지 파일을 캡처 편집 화면(캡처 보관함)으로 가져와 표시를 그린다(캡처 기능).
+    case annotateImage(URL)
+    /// 이 이미지 파일을 화면 위에 띄운다(캡처 기능의 띄운 캡처).
+    case pinImage(URL)
 }

@@ -86,6 +86,8 @@ final class ModuleManager: ObservableObject {
         // 받을 기능이 꺼져 있으면 그 기능 설정(켜기 버튼이 있는 쪽)을 연다.
         switch request {
         case .makeSticky: openSettings("floaty")
+        case .openImage: openSettings("viewer")
+        case .annotateImage, .pinImage: openSettings("grabby")
         }
         return false
     }

@@ -806,6 +806,8 @@ public final class FloatyModule: NSObject, EppModule, NSMenuDelegate {
             present(makeNote(), body: NSAttributedString(string: text, attributes: FormattingTextView.defaultAttributes))
             NSApp.activate(ignoringOtherApps: true)
             return true
+        default:
+            return false
         }
     }
 
