@@ -37,6 +37,33 @@ private func event(_ title: String, startsIn seconds: TimeInterval, feed: UUID =
         #expect(!again.isRinging)
     }
 
+    @Test func 울리는_일정_알림은_정한_시간이_지나면_저절로_꺼진다() throws {
+        let (store, defaults, name) = makeStore()
+        defer { defaults.removePersistentDomain(forName: name) }
+        store.calendarLead = 0
+        store.calendarAutoDismiss = 0.3
+        let meeting = event("회의", startsIn: -1)
+        store.setCalendarEvents([meeting])
+        store.tick()
+        #expect(store.ringingEventIDs == [meeting.id])
+        store.tick()
+        #expect(store.isRinging, "시간 전에는 그대로 울림")
+        Thread.sleep(forTimeInterval: 0.4)
+        store.tick()
+        #expect(!store.isRinging, "시간이 지나면 꺼짐")
+        #expect(store.pendingEventAlerts.isEmpty, "다시 울리지 않음")
+
+        // 0이면 저절로 끄지 않는다.
+        store.calendarAutoDismiss = 0
+        let call = event("통화", startsIn: -1)
+        store.setCalendarEvents([call])
+        store.tick()
+        Thread.sleep(forTimeInterval: 0.4)
+        store.tick()
+        #expect(store.ringingEventIDs == [call.id])
+        store.stopRinging()
+    }
+
     @Test func 건너뛴_일정과_너무_늦은_일정은_울리지_않는다() {
         let (store, defaults, name) = makeStore()
         defer { defaults.removePersistentDomain(forName: name) }

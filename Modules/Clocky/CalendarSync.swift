@@ -97,6 +97,9 @@ final class CalendarSync: ObservableObject {
         settings.$calendarLeadMinutes
             .sink { [weak store] in store?.calendarLead = TimeInterval($0 * 60) }
             .store(in: &subscriptions)
+        settings.$calendarAutoDismissMinutes
+            .sink { [weak store] in store?.calendarAutoDismiss = TimeInterval($0 * 60) }
+            .store(in: &subscriptions)
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             // 깨어난 직후에는 인터넷이 아직 안 붙었을 수 있어 조금 기다린다.

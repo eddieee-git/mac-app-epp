@@ -11,6 +11,7 @@ final class ClockySettings: ObservableObject {
         static let menuBarTimer = "menuBarShowsTimer", menuBarAlarm = "menuBarShowsAlarm", confirmDelete = "confirmDelete"
         static let presets = "timerPresets", hotKeys = "hotKeys"
         static let calendarFeeds = "calendarFeeds", calendarLead = "calendarLeadMinutes"
+        static let calendarAutoDismiss = "calendarAutoDismissMinutes"
         static let calendarAllDay = "calendarIncludeAllDay", calendarDeclined = "calendarIncludeDeclined"
         static let macCalendar = "macCalendarEnabled", macCalendarIDs = "macCalendarIDs"
     }
@@ -19,6 +20,8 @@ final class ClockySettings: ObservableObject {
     static let soundLimitChoices = [10, 30, 60, 180, 300]
     static let defaultPresets = [1, 3, 5, 10, 25]
     static let calendarLeadChoices = [0, 1, 5, 10, 15, 30]
+    /// 울리는 일정 알림을 저절로 끄기까지(분). 0이면 직접 끌 때까지 둔다.
+    static let calendarAutoDismissChoices = [0, 1, 5, 10, 15, 30, 60]
     /// 시계 창 한 줄에 들어가는 만큼.
     static let maxPresets = 6
     private let defaults: UserDefaults
@@ -67,6 +70,10 @@ final class ClockySettings: ObservableObject {
     }
     /// 일정 시작 몇 분 전에 울릴지. 0이면 시작할 때.
     @Published var calendarLeadMinutes: Int { didSet { defaults.set(calendarLeadMinutes, forKey: Keys.calendarLead) } }
+    /// 울리는 일정 알림을 몇 분 뒤에 저절로 끌지. 0이면 끄지 않는다.
+    @Published var calendarAutoDismissMinutes: Int {
+        didSet { defaults.set(calendarAutoDismissMinutes, forKey: Keys.calendarAutoDismiss) }
+    }
     @Published var calendarIncludeAllDay: Bool { didSet { defaults.set(calendarIncludeAllDay, forKey: Keys.calendarAllDay) } }
     @Published var calendarIncludeDeclined: Bool { didSet { defaults.set(calendarIncludeDeclined, forKey: Keys.calendarDeclined) } }
     /// Mac 캘린더 앱의 일정으로도 알릴지.
@@ -102,6 +109,8 @@ final class ClockySettings: ObservableObject {
             .flatMap { try? JSONDecoder().decode([CalendarFeed].self, from: $0) } ?? []
         calendarLeadMinutes = (defaults.object(forKey: Keys.calendarLead) as? Int)
             .flatMap { Self.calendarLeadChoices.contains($0) ? $0 : nil } ?? 5
+        calendarAutoDismissMinutes = (defaults.object(forKey: Keys.calendarAutoDismiss) as? Int)
+            .flatMap { Self.calendarAutoDismissChoices.contains($0) ? $0 : nil } ?? 10
         calendarIncludeAllDay = defaults.bool(forKey: Keys.calendarAllDay)
         calendarIncludeDeclined = defaults.bool(forKey: Keys.calendarDeclined)
         macCalendarEnabled = defaults.bool(forKey: Keys.macCalendar)
@@ -465,6 +474,9 @@ enum Localization {
         ("알림", "Alert"),
         ("일정 시작할 때", "At start time"),
         ("%d분 전", "%d min before"),
+        ("울리는 알림 저절로 끄기", "Stop ringing alert after"),
+        ("끄지 않음", "Never"),
+        ("%d분 뒤", "%d min"),
         ("종일 일정에도 알림", "Alert for all-day events"),
         ("거절한 일정에도 알림", "Alert for declined events"),
         ("지금 새로 받기", "Refresh Now"),

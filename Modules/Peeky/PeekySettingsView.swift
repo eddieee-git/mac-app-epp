@@ -12,10 +12,10 @@ enum PeekySettings {
                 L("바 아이콘을 오른쪽 끝으로 옮기기"),
             ]) { PeekySettingsView(tab: .general) },
             EppSettingsTab("icons", L("아이콘"), keywords: [
-                L("메뉴바 아이콘"), L("보이기"), L("숨기기"), L("「숨기기」 아이콘을 메뉴바에서 숨기기"), L("항목 검색"),
+                L("메뉴바 아이콘"), L("보이기"), L("숨기기"), L("「숨기기」 아이콘을 메뉴바에서 숨기기"), L("항목 검색"), L("그룹 쓰기"),
             ]) { PeekySettingsView(tab: .icons) },
             EppSettingsTab("groups", L("그룹"), keywords: [
-                L("그룹 추가"), L("아이콘 바 모양"), L("줄 수"), L("바 최대 너비"), L("순서 초기화"),
+                L("그룹 쓰기"), L("그룹 추가"), L("아이콘 바 모양"), L("줄 수"), L("바 최대 너비"), L("순서 초기화"),
             ]) { PeekySettingsView(tab: .groups) },
             EppSettingsTab("shortcuts", L("단축키"), keywords: [
                 L("전역 단축키"), L("보조 키"),
@@ -68,8 +68,11 @@ struct PeekySettingsView: View {
             case .icons:
                 itemsSection
             case .groups:
-                groupsSection
-                barSection
+                useGroupsSection
+                if prefs.useGroups {
+                    groupsSection
+                    barSection
+                }
             case .shortcuts:
                 shortcutsSection
             }
@@ -112,8 +115,30 @@ struct PeekySettingsView: View {
         }
     }
 
+    /// 그룹 쓰기 켬/끔. 아이콘 탭과 그룹 탭 맨 위에 같은 것을 둔다.
+    private var useGroupsSection: some View {
+        Section {
+            Toggle(isOn: $prefs.useGroups) {
+                Text(L("그룹 쓰기"))
+                Text(L("끄면 아이콘마다 「보이기」와 「숨기기」만 골라요. 그룹 아이콘(<>)과 그룹 단축키가 없어지고, 그룹에 넣었던 아이콘은 「숨기기」로 다뤄요(다시 켜면 그룹으로 돌아가요)."))
+            }
+        }
+    }
+
     /// 그룹을 여는 단축키: 보조 키 하나를 고르면 B는 첫 그룹, 1~9는 각 그룹.
+    @ViewBuilder
     private var shortcutsSection: some View {
+        if !prefs.useGroups {
+            Section(L("전역 단축키")) {
+                Text(L("그룹을 쓰지 않아서 단축키가 없어요. 그룹 탭에서 그룹 쓰기를 켜면 그룹 바를 여는 단축키를 쓸 수 있어요."))
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            groupShortcutsSection
+        }
+    }
+
+    private var groupShortcutsSection: some View {
         Section {
             Picker(L("보조 키"), selection: $prefs.hotKeyModifiers) {
                 ForEach(HotKeyModifiers.allCases) { Text($0.title).tag($0) }
@@ -201,6 +226,7 @@ struct PeekySettingsView: View {
 
     @ViewBuilder
     private var itemsSection: some View {
+        useGroupsSection
         Section {
             Toggle(isOn: $prefs.hideInMenuBar) {
                 Text(L("「숨기기」 아이콘을 메뉴바에서 숨기기"))
@@ -208,7 +234,9 @@ struct PeekySettingsView: View {
             }
         }
         Section {
-            Text(L("아이콘마다 오른쪽에서 고르세요. 「보이기」는 메뉴바에 그대로, 「그룹」은 메뉴바에서 빼서 그룹 아이콘(<>)을 누르면 열리는 바에 모아요. 「숨기기」는 메뉴바에서 빼기만 해요(‹ › 버튼을 누르면 보여요)."))
+            Text(prefs.useGroups
+                 ? L("아이콘마다 오른쪽에서 고르세요. 「보이기」는 메뉴바에 그대로, 「그룹」은 메뉴바에서 빼서 그룹 아이콘(<>)을 누르면 열리는 바에 모아요. 「숨기기」는 메뉴바에서 빼기만 해요(‹ › 버튼을 누르면 보여요).")
+                 : L("아이콘마다 오른쪽에서 고르세요. 「보이기」는 메뉴바에 그대로, 「숨기기」는 메뉴바에서 빼요(‹ › 버튼을 누르면 보여요)."))
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -236,7 +264,7 @@ struct PeekySettingsView: View {
                 Spacer()
                 Menu(L("모두")) {
                     Button(L("모두 보이기")) { filteredItems.forEach { prefs.setPlacement(.show, for: $0.id) } }
-                    ForEach(prefs.groups) { group in
+                    ForEach(prefs.activeGroups) { group in
                         Button(prefs.groups.count == 1 ? L("모두 그룹에") : L("모두 그룹에 · %@", group.name)) {
                             filteredItems.filter { !$0.isFixed }.forEach { prefs.setPlacement(.group(group.id), for: $0.id) }
                         }
@@ -252,8 +280,10 @@ struct PeekySettingsView: View {
             .buttonStyle(.borderless)
             .font(.callout)
         } footer: {
-            Text(L("「보이기」는 메뉴바에 그대로 둬요. 「숨기기」는 메뉴바에서 빼고 아이콘 바에 모아요. 바 아이콘을 누르면 바가 열리고, 바에서 누르면 원래 메뉴가 열려요."))
-                .font(.caption).foregroundStyle(.secondary)
+            if prefs.useGroups {
+                Text(L("「그룹」 아이콘은 그룹 아이콘(<>)을 누르면 열리는 바에 모여요. 바에서 누르면 원래 메뉴가 열려요."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Text(L("자리가 모자라면 macOS는 왼쪽 아이콘부터 숨겨요. 꼭 보여야 하는 「보이기」 아이콘은 오른쪽 클릭 → 맨 오른쪽으로 옮기기를 고르세요."))
                 .font(.caption).foregroundStyle(.secondary)
         }
@@ -350,7 +380,7 @@ struct PeekySettingsView: View {
             if item.isFixed {
                 Text(L("항상 보임")).foregroundStyle(.secondary)
                     .help(L("macOS가 이 아이콘은 옮기지 못하게 해서 늘 메뉴바에 보여요."))
-            } else if prefs.groups.count == 1 {
+            } else if prefs.activeGroups.count <= 1 {
                 placementPicker(item).pickerStyle(.segmented).fixedSize()
             } else {
                 placementPicker(item).pickerStyle(.menu).fixedSize()
@@ -363,7 +393,7 @@ struct PeekySettingsView: View {
         Picker("", selection: Binding(get: { prefs.placement(for: item.id) },
                                       set: { prefs.setPlacement($0, for: item.id) })) {
             Text(L("보이기")).tag(Preferences.Placement.show)
-            ForEach(prefs.groups) { group in
+            ForEach(prefs.activeGroups) { group in
                 Text(prefs.groups.count == 1 ? L("그룹") : L("그룹 · %@", group.name)).tag(Preferences.Placement.group(group.id))
             }
             Text(L("숨기기")).tag(Preferences.Placement.hide)

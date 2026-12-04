@@ -94,6 +94,18 @@ enum SelfTest {
         prefs.setPlacement(.hide, for: "item.c")
         expect(Preferences(defaults: defaults).placement(for: "item.c") == .hide, "숨기기도 저장")
 
+        print("그룹 쓰기")
+        expect(prefs.useGroups && prefs.activeGroups == prefs.groups, "기본은 그룹 씀")
+        let firstGroup = prefs.groups[0].id
+        prefs.setPlacement(.group(firstGroup), for: "item.d")
+        prefs.useGroups = false
+        expect(prefs.activeGroups.isEmpty, "끄면 그룹 아이콘·단축키 없음")
+        expect(prefs.placement(for: "item.d") == .hide && prefs.wantsHidden("item.d"), "끄면 그룹에 넣은 아이콘은 숨기기로")
+        expect(prefs.placement(for: "item.c") == .hide, "숨기기는 그대로")
+        expect(!Preferences(defaults: defaults).useGroups, "그룹 쓰기 끔도 저장")
+        prefs.useGroups = true
+        expect(prefs.placement(for: "item.d") == .group(firstGroup), "다시 켜면 그룹으로 돌아감")
+
         prefs.rowCount = 9
         expect(prefs.rowCount(for: nil) == 3, "줄 수는 3까지")
 

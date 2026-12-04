@@ -71,7 +71,6 @@ enum Localization {
         ("메뉴바 아이콘", "Menu bar icons"),
         ("모두 보이기", "Show all"),
         ("모두 숨기기", "Hide all"),
-        ("「보이기」는 메뉴바에 그대로 둬요. 「숨기기」는 메뉴바에서 빼고 아이콘 바에 모아요. 바 아이콘을 누르면 바가 열리고, 바에서 누르면 원래 메뉴가 열려요.", "“Show” leaves an icon in the menu bar. “Hide” takes it out and collects it in the icon bar. Click the bar icon to open the bar, then click an icon there to open its usual menu."),
         ("보이기", "Show"),
         ("아이콘 자리가 고른 대로가 아니면", "If icons aren't where you chose"),
         ("다시 정리", "Arrange again"),
@@ -125,6 +124,15 @@ enum Localization {
         ("오른쪽으로", "Scroll right"),
         ("설정", "Settings"),
         ("손쉬운 사용 권한이 필요해요 — ⚙︎ 눌러 설정", "Accessibility permission needed — click ⚙︎"),
+        ("그룹 쓰기", "Use groups"),
+        ("끄면 아이콘마다 「보이기」와 「숨기기」만 골라요. 그룹 아이콘(<>)과 그룹 단축키가 없어지고, 그룹에 넣었던 아이콘은 「숨기기」로 다뤄요(다시 켜면 그룹으로 돌아가요).",
+         "When off, each icon is just “Show” or “Hide”. Group icons (<>) and group shortcuts go away, and icons in groups are treated as “Hide” (they return to their groups when you turn this back on)."),
+        ("그룹을 쓰지 않아서 단축키가 없어요. 그룹 탭에서 그룹 쓰기를 켜면 그룹 바를 여는 단축키를 쓸 수 있어요.",
+         "No shortcuts while groups are off. Turn on Use groups in the Groups tab to get shortcuts that open group bars."),
+        ("아이콘마다 오른쪽에서 고르세요. 「보이기」는 메뉴바에 그대로, 「숨기기」는 메뉴바에서 빼요(‹ › 버튼을 누르면 보여요).",
+         "Choose for each icon on the right. “Show” keeps it in the menu bar, “Hide” takes it out (click ‹ › to see it)."),
+        ("「그룹」 아이콘은 그룹 아이콘(<>)을 누르면 열리는 바에 모여요. 바에서 누르면 원래 메뉴가 열려요.",
+         "“Group” icons are collected in the bar that opens from the group icon (<>). Click one there to open its usual menu."),
         ("\n끌어서 순서 바꾸기", "\nDrag to reorder"),
     ]
 }

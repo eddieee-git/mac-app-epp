@@ -14,7 +14,7 @@ enum ClockySettingsTabs {
                                                           L("1시간 안에 울릴 알람까지 남은 시간 표시"), L("Epp 아이콘과 따로 보이기")]) { view(.general) },
             EppSettingsTab("clock", L("타이머·알람"), keywords: [L("타이머 버튼(분)")]) { view(.clock) },
             EppSettingsTab("sound", L("소리"), keywords: [L("소리")]) { view(.sound) },
-            EppSettingsTab("calendar", L("캘린더"), keywords: [L("캘린더")]) { view(.calendar) },
+            EppSettingsTab("calendar", L("캘린더"), keywords: [L("캘린더"), L("울리는 알림 저절로 끄기")]) { view(.calendar) },
             EppSettingsTab("shortcuts", L("단축키"), keywords: [L("전역 단축키"), L("시계 창")]) { view(.shortcuts) },
         ]
     }
@@ -317,6 +317,11 @@ private struct CalendarSettings: View {
                 Picker(L("알림"), selection: $settings.calendarLeadMinutes) {
                     ForEach(ClockySettings.calendarLeadChoices, id: \.self) {
                         Text($0 == 0 ? L("일정 시작할 때") : L("%d분 전", $0)).tag($0)
+                    }
+                }
+                Picker(L("울리는 알림 저절로 끄기"), selection: $settings.calendarAutoDismissMinutes) {
+                    ForEach(ClockySettings.calendarAutoDismissChoices, id: \.self) {
+                        Text($0 == 0 ? L("끄지 않음") : L("%d분 뒤", $0)).tag($0)
                     }
                 }
                 Toggle(L("종일 일정에도 알림"), isOn: $settings.calendarIncludeAllDay)

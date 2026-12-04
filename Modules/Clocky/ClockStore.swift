@@ -267,6 +267,28 @@ final class ClockStore: ObservableObject {
     var calendarLead: TimeInterval = 300 { didSet { scheduleTick() } }
     /// 잠자기 등으로 늦게 확인했을 때 일정 알람은 이 안이면 늦게라도 울린다.
     static let eventLateLimit: TimeInterval = 15 * 60
+    /// 울리는 캘린더 일정 알림을 이만큼 지나면 저절로 끈다. 0이면 직접 끌 때까지 둔다(다른 기능의 알람은 해당 없음).
+    var calendarAutoDismiss: TimeInterval = 600 { didSet { scheduleTick() } }
+    /// 일정 알림이 울리기 시작한 때.
+    private var eventRingStarted: [String: Date] = [:]
+
+    /// 저절로 끌 캘린더 일정과 그 시각.
+    private var autoDismissDates: [(id: String, date: Date)] {
+        guard calendarAutoDismiss > 0 else { return [] }
+        return ringingEventIDs.filter { !isExternal($0) }.compactMap { id in
+            eventRingStarted[id].map { (id, $0.addingTimeInterval(calendarAutoDismiss)) }
+        }
+    }
+
+    /// 오래 울린 캘린더 일정 알림을 끈다. 다른 것이 울리지 않으면 소리도 멈춘다.
+    private func autoDismissEvents() {
+        let expired = Set(autoDismissDates.filter { now >= $0.date }.map(\.id))
+        guard !expired.isEmpty else { return }
+        ringingEventIDs.subtract(expired)
+        for id in expired { eventRingStarted[id] = nil }
+        EppLog.write("타이머", "일정 알림 \(expired.count)개를 저절로 껐음(\(Int(calendarAutoDismiss / 60))분 지남)")
+        if !isRinging { stopSound() }
+    }
 
     // MARK: 놓친 알림과 잠자기
     /// 너무 늦어(잠자기, 앱이 꺼져 있던 동안) 울리지 못한 것. 사용자가 확인하면 비운다.
@@ -1008,6 +1030,7 @@ final class ClockStore: ObservableObject {
         if keepsMacAwake, let next = nextAlert?.date, next.timeIntervalSince(now) > Self.keepAwakeWindow {
             dates.append(next.addingTimeInterval(-Self.keepAwakeWindow))
         }
+        if let dismiss = autoDismissDates.map(\.date).min() { dates.append(max(dismiss, now)) }
         if isListDisplayed { dates.append(nextSecond) }
         // 스톱워치는 재는 동안 초마다(숫자판과 메뉴바의 시간).
         if stopwatchRunning { dates.append(nextSecond) }
@@ -1087,12 +1110,15 @@ final class ClockStore: ObservableObject {
             // 잠자기 등으로 많이 늦었으면 울리지 않는다.
             if now.timeIntervalSince(date) < Self.eventLateLimit {
                 ringingEventIDs.insert(event.id)
+                eventRingStarted[event.id] = now
                 rangEvent = rangEvent ?? event.id
             } else {
                 missed.append(MissedAlert(title: "📅 " + event.title, date: date))
             }
         }
         addMissed(missed)
+        autoDismissEvents()
+        eventRingStarted = eventRingStarted.filter { ringingEventIDs.contains($0.key) }
         if rangEvent != nil && rangAlarm == nil { mode = .alarm }
 
         // 울린 것을 큰 판에 보여 준다. 타이머와 알람이 함께 울리면 타이머를 먼저 보여 준다.

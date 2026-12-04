@@ -80,7 +80,7 @@ Sources/EppKit/     모든 기능이 같이 쓰는 부품
   EppSettings.swift   기능 설정 틀(EppSettingsPage, EppSettingsTab), 시작하기(EppStepList), 권한 줄(EppPermissionRow)
 Sources/Epp/        본체
   main.swift          Dock 아이콘(설정 "showInDock", 기본 끔), --self-test, --only <id>(단독 실행), 하나만 실행
-  AppDelegate.swift   메뉴바 아이콘·메뉴(기능마다 하위 메뉴), Dock 메뉴, 앱 메뉴, epp:// 주소, DockIcon
+  AppDelegate.swift   메뉴바 아이콘·메뉴(기능마다 하위 메뉴, 더블클릭하면 설정), Dock 메뉴, 앱 메뉴, epp:// 주소, DockIcon
   ModuleList.swift    들어 있는 기능 목록(순서대로 메뉴·설정에 나옴)
   ModuleManager.swift 켜기/끄기, 기능별 저장소(UserDefaults "<번들 ID>.<id>", 폴더 "<Epp>/<이름>")
   SettingsWindow.swift 설정 창: 왼쪽 설정 검색 + 일반 + 기능 목록, 오른쪽 고른 쪽(기능은 EppSettingsPage)
@@ -145,6 +145,8 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
   `NSStatusItem Preferred Position …`(`StatusItemPlacement`)만은 macOS가 앱의 기본 UserDefaults에서 읽으므로 그대로 둔다.
 - 아이콘마다 보이기 / 그룹(`assignments`) / 숨기기(`hiddenOnlyIDs`, 그룹 바엔 없음): `Preferences.placement`·`setPlacement`·`wantsHidden`.
   숨기거나 그룹에 넣은 게 생기면 "메뉴바에서 숨기기"가 저절로 켜지고, 없으면 꺼진다. 옮기는 중 마우스를 쓰면 손을 멈출 때 이어서 한다(`runWhenMouseIdle`).
+- **그룹 쓰기**(`useGroups`, 기본 켬): 끄면 `placement`가 그룹 아이콘을 「숨기기」로 돌려주고 `activeGroups`가 비어 그룹 아이콘·단축키·메뉴가 없어진다.
+  배정(`assignments`)은 지우지 않아 다시 켜면 그룹으로 돌아온다. 아이콘 탭과 그룹 탭 맨 위에 같은 토글.
 - 그룹을 지우면 그 아이콘은 남은 첫 그룹으로 간다(원본은 배정을 지워 아이콘 바에서 빠졌다 — Epp에서 고침, 점검 있음).
 - 숨기기가 Epp 아이콘까지 밀어내지 않게 `context.hostStatusItems()`를 보호 목록에 넣는다. Epp 아이콘은 `autosaveName = "EppMain"`, 처음 자리는 오른쪽 끝에서 170.
 - 오른쪽 클릭 메뉴의 "Peeky 종료"와 업데이트 항목을 뺐다(종료는 Epp 메뉴). 설정에서 로그인·언어·업데이트·정보를 뺐다.
@@ -175,6 +177,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 단위 시험은 `Tests/ClockyTests`(Swift Testing). `scripts/test.sh`가 Command Line Tools 경로를 알려 주고 `swift test`로 돌린다.
   옛 GUI 시험(Tests/GUI, gui-test.sh)과 업데이트·샌드박스 시험은 가져오지 않았다.
 - 스톱워치(모드 `.stopwatch`): `stopwatchStart`(벽시계)·`stopwatchAccumulated`·`laps`를 저장해 다시 켜도 이어서 잰다. 재는 동안 초마다 깨어나고, 타이머·알람이 없으면 메뉴바에 ⏱ 시간.
+- 울리는 캘린더 일정 알림은 `calendarAutoDismissMinutes`(기본 10분, 0 = 끄지 않음) 뒤 저절로 꺼진다(`ClockStore.autoDismissEvents`, 다른 기능의 알람은 해당 없음).
 - 영어 사전은 `ClockySettings.swift` 안 `enum Localization`. 시험에서 언어를 바꿀 때는 `EppLanguage.isKorean = false`.
 
 ## Grabby (Modules/Grabby) = 캡처
@@ -250,6 +253,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
   - 창 도구 막대(`.searchable(placement: .toolbar)`)를 쓰지 않는다. 다른 쪽까지 모양이 바뀐다. 목록을 거르는 검색은 그 목록 바로 위에 둔다.
 - **시작하기**: `makeGettingStarted()`가 `EppStepList`(3단계 안팎 + 짧은 footer)를 돌려준다. 끝낸 단계는 체크로 바뀐다.
   처음 켤 때 본체가 그 기능 설정을 연다. 닫으면 숨고, 메뉴 "시작 안내"(본체가 붙임)나 `context.showGettingStarted()`로 다시 연다.
+- **Epp 아이콘 더블클릭 = 설정**: 메뉴가 열린 직후(더블클릭 간격 안) 아이콘을 다시 눌러 메뉴가 닫히면 설정을 연다(`menuDidClose`). 한 번 누르면 메뉴 그대로.
 - **메뉴바 아이콘을 늘리지 않는다**: 짧은 상태(타이머 남은 시간 등)는 `context.setStatusText(_:)`로 Epp 아이콘 옆에 붙인다.
   따로 항목이 꼭 필요하면 설정으로 고르게 한다(타이머의 "Epp 아이콘과 따로 보이기", 기본 끔). 시험: `-debugStatusText "⏰04:59"`.
 - **처음 켤 때**: 켠 기능이 없으면 일반 맨 위에 환영 문구. 일반 목록에서 켜면 쪽이 넘어가지 않고 그 줄에 "설정 열기"가 생긴다.

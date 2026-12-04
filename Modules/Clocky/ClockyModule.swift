@@ -422,7 +422,7 @@ public final class ClockyModule: NSObject, EppModule, NSMenuDelegate {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = ClockySettings(defaults: defaults)
-        expect(settings.hotKeys == KeyCombo.defaults && settings.snoozeMinutes == 5, "기본값")
+        expect(settings.hotKeys == KeyCombo.defaults && settings.snoozeMinutes == 5 && settings.calendarAutoDismissMinutes == 10, "기본값(일정 알림 10분 뒤 저절로 끄기 포함)")
         expect(Localization.english["울림 끄기"] != nil, "영어 사전 읽기")
         return ok
     }

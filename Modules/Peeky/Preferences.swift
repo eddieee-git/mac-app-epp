@@ -90,6 +90,12 @@ final class Preferences: ObservableObject {
         didSet { defaults.set(hideInMenuBar, forKey: "hideInMenuBar") }
     }
 
+    /// 그룹 쓰기. 끄면 아이콘은 「보이기」·「숨기기」만 고르고, 그룹 아이콘·그룹 단축키가 없어진다.
+    /// 그룹에 넣어 둔 아이콘은 그동안 「숨기기」로 다룬다(배정은 남겨서 다시 켜면 돌아온다).
+    @Published var useGroups: Bool {
+        didSet { defaults.set(useGroups, forKey: "useGroups") }
+    }
+
     @Published var hotKeyModifiers: HotKeyModifiers {
         didSet { defaults.set(hotKeyModifiers.rawValue, forKey: "hotKeyModifiers") }
     }
@@ -132,6 +138,7 @@ final class Preferences: ObservableObject {
         maxStripWidth = defaults.object(forKey: "maxStripWidth") as? Double ?? 320
         rowCount = min(3, max(1, defaults.object(forKey: "rowCount") as? Int ?? 1))
         hideInMenuBar = defaults.object(forKey: "hideInMenuBar") as? Bool ?? false
+        useGroups = defaults.object(forKey: "useGroups") as? Bool ?? true
         hotKeyModifiers = HotKeyModifiers(rawValue: defaults.object(forKey: "hotKeyModifiers") as? Int ?? 0) ?? .controlOption
         // 처음 설치했으면 바로 새 방식. 예전부터 쓰던 Mac은 첫 스캔에서 옮겨 적는다.
         newIconsVisible = defaults.object(forKey: "newIconsVisible") as? Bool
@@ -158,8 +165,12 @@ final class Preferences: ObservableObject {
 
     func placement(for itemID: String) -> Placement {
         if hiddenOnlyIDs.contains(itemID) { return .hide }
-        return group(for: itemID).map(Placement.group) ?? .show
+        guard let group = group(for: itemID) else { return .show }
+        return useGroups ? .group(group) : .hide
     }
+
+    /// 그룹을 쓸 때만 그룹 목록(그룹 아이콘·단축키·메뉴에 쓴다).
+    var activeGroups: [ItemGroup] { useGroups ? groups : [] }
 
     func setPlacement(_ placement: Placement, for itemID: String) {
         switch placement {

@@ -242,6 +242,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
 
     // MARK: 메뉴바 메뉴
 
+    /// 메뉴바 메뉴를 연 시각. 열자마자 Epp 아이콘을 한 번 더 누르면(더블클릭) 메뉴를 닫고 설정을 연다.
+    private var menuOpenedAt: Date?
+
+    func menuWillOpen(_ menu: NSMenu) {
+        guard menu === statusItem?.menu else { return }
+        menuOpenedAt = Date()
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        guard menu === statusItem?.menu, let opened = menuOpenedAt else { return }
+        menuOpenedAt = nil
+        // 메뉴가 열린 동안 아이콘을 다시 누르면 macOS는 메뉴만 닫는다. 그 클릭이 짧은 사이에 아이콘 위에서 났으면 더블클릭으로 본다.
+        guard Date().timeIntervalSince(opened) < NSEvent.doubleClickInterval,
+              let event = NSApp.currentEvent, event.type == .leftMouseDown || event.type == .leftMouseUp,
+              let frame = statusItem.button?.window?.frame, frame.contains(NSEvent.mouseLocation) else { return }
+        EppLog.write("Epp", "메뉴바 아이콘 더블클릭 → 설정")
+        DispatchQueue.main.async { self.showSettings(page: self.manager.soloID) }
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 

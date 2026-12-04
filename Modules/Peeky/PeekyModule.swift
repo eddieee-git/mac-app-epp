@@ -63,9 +63,10 @@ public final class PeekyModule: EppModule {
             }
             .store(in: &cancellables)
         // 그룹 아이콘은 그 그룹에 넣은 아이콘이 있을 때만 메뉴바에 둔다. 배정이나 메뉴바 아이콘이 바뀌면 다시 본다.
-        Publishers.Merge4(prefs.$assignments.map { _ in () }, prefs.$excludedIDs.map { _ in () },
-                          prefs.$hiddenOnlyIDs.map { _ in () }, ItemStore.shared.$items.map { _ in () })
-            .dropFirst(4)
+        Publishers.Merge5(prefs.$assignments.map { _ in () }, prefs.$excludedIDs.map { _ in () },
+                          prefs.$hiddenOnlyIDs.map { _ in () }, ItemStore.shared.$items.map { _ in () },
+                          prefs.$useGroups.map { _ in () })
+            .dropFirst(5)
             .sink { [weak self] _ in
                 DispatchQueue.main.async { if let self, self.isRunning { self.syncGroups(self.prefs.groups) } }
             }
@@ -175,7 +176,7 @@ public final class PeekyModule: EppModule {
     public func handle(url: URL) {
         switch url.pathComponents.dropFirst().first ?? "open" {
         case "arrange": arrangeMenuBar(collapseAfter: true)
-        case "open": if let first = prefs.groups.first { toggleBar(group: first.id) }
+        case "open": if let first = prefs.activeGroups.first { toggleBar(group: first.id) }
         default: EppLog.write("메뉴바", "모르는 주소 명령 무시: \(url.path)")
         }
     }
@@ -188,7 +189,7 @@ public final class PeekyModule: EppModule {
         var results = [EppSearchResult(id: "peeky.cmd.arrange", title: L("메뉴바 다시 정리"), symbol: "arrow.triangle.2.circlepath") { [weak self] in
             self?.arrangeMenuBar(collapseAfter: true)
         }]
-        if let first = prefs.groups.first {
+        if let first = prefs.activeGroups.first {
             results.append(EppSearchResult(id: "peeky.cmd.bar", title: L("아이콘 바 열기"), symbol: "menubar.rectangle") { [weak self] in
                 self?.toggleBar(group: first.id)
             })
@@ -200,10 +201,10 @@ public final class PeekyModule: EppModule {
         let modifiers = prefs.hotKeyModifiers
         guard modifiers != .off else { return [] }
         var list: [EppShortcutInfo] = []
-        if !prefs.groups.isEmpty {
+        if !prefs.activeGroups.isEmpty {
             list.append(.init(title: L("첫 그룹 열기"), keys: "\(modifiers.symbol)B"))
         }
-        for (index, group) in prefs.groups.prefix(Self.numberKeys.count).enumerated() {
+        for (index, group) in prefs.activeGroups.prefix(Self.numberKeys.count).enumerated() {
             list.append(.init(title: L("%@ 열기", group.name), keys: "\(modifiers.symbol)\(index + 1)"))
         }
         return list
@@ -223,7 +224,7 @@ public final class PeekyModule: EppModule {
     // MARK: Epp 메뉴의 "Peeky ▸"
 
     public func fillMenu(_ menu: NSMenu) {
-        for (index, group) in prefs.groups.enumerated() {
+        for (index, group) in prefs.activeGroups.enumerated() {
             let title = prefs.groups.count == 1 ? L("바 열기") : L("%@ 열기", group.name)
             let open = menu.addItem(withTitle: title, action: #selector(menuOpenGroup(_:)), keyEquivalent: "")
             open.target = self
@@ -234,12 +235,14 @@ public final class PeekyModule: EppModule {
             }
         }
         if hider.isEnabled {
-            menu.addItem(.separator())
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
             let title = hider.isCollapsed ? L("숨긴 아이콘 보이기") : L("아이콘 다시 숨기기")
             menu.addItem(withTitle: title, action: #selector(menuToggleHidden), keyEquivalent: "").target = self
             menu.addItem(withTitle: L("다시 정리"), action: #selector(menuArrange), keyEquivalent: "").target = self
         }
-        menu.addItem(.separator())
+        // 그룹을 쓰지 않으면 그룹 아이콘이 없으니 옮길 것도 없다.
+        guard prefs.useGroups else { return }
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
         menu.addItem(withTitle: L("바 아이콘을 오른쪽 끝으로 옮기기"), action: #selector(menuResetIcons), keyEquivalent: "").target = self
     }
 
@@ -546,7 +549,7 @@ public final class PeekyModule: EppModule {
                 ?? NSImage(systemSymbolName: "ellipsis.rectangle", accessibilityDescription: group.name)
             item.button?.toolTip = "\(Self.info.name) – \(group.name) \(shortcutText(index: index))"
         }
-        registerHotKeys(groups: groups, modifiers: prefs.hotKeyModifiers)
+        registerHotKeys(groups: prefs.useGroups ? groups : [], modifiers: prefs.hotKeyModifiers)
     }
 
     func shortcutText(index: Int) -> String {
@@ -635,7 +638,7 @@ public final class PeekyModule: EppModule {
         guard let statusItem else { return }
         taskbar.hide()
         let menu = NSMenu()
-        let shown = prefs.groups.filter { group == nil || $0.id == group }
+        let shown = prefs.activeGroups.filter { group == nil || $0.id == group }
         for g in shown {
             let title = prefs.groups.count == 1 ? L("바 열기") : L("%@ 열기", g.name)
             let open = menu.addItem(withTitle: title, action: #selector(menuOpenGroup(_:)), keyEquivalent: "")
