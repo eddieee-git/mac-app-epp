@@ -212,10 +212,21 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
   **바로 안 이미지 파일만** 표시를 지운다(폴더를 열 때 + 1분마다, `ImageFiles.clearQuarantine`). 하위 폴더·이미지 아닌 파일·링크는 건드리지 않는다.
 - 시험: `-debugViewerFolder <폴더>`로 그 폴더를 열고 켠다.
 
+## Scroll (Modules/Scroll) = 스크롤
+
+새로 만든 기능(원본 앱 없음). macOS의 "자연스러운 스크롤"은 마우스·트랙패드에 한꺼번에 걸려서, 스크롤 신호를 중간에서 바꿔 따로 정하게 한다.
+- `ScrollTap`: `CGEvent.tapCreate(.cgSessionEventTap, .headInsertEventTap, .defaultTap)`로 scrollWheel만 받는다. 손쉬운 사용 권한이 없으면 만들어지지 않아 3초마다 다시 해 본다.
+  macOS가 처리기를 끄면(`tapDisabledByTimeout`) 바로 다시 켠다. **Epp 자신이 보낸 스크롤(`eventSourceUnixProcessID` = 자기 pid, 스크롤 캡처의 자동 내리기)은 건드리지 않는다.**
+- 종류: `scrollWheelEventIsContinuous == 0`이면 마우스 휠, 아니면 트랙패드·매직 마우스(매끄러운 마우스·Logi Options+ 휠도 여기로 갈 수 있다).
+- `ScrollRewriter.rewrite`(순수 함수, 점검 있음): 원하는 방향(Mac식/Windows식)이 macOS 설정(`com.apple.swipescrolldirection`, 없으면 켬)과 다르면 line·fixed·point 값을 모두 뒤집는다.
+  휠 줄 수(0 = macOS 그대로, 1~10)를 정하면 한 칸을 그 줄 수로 고정한다(1줄 = 10점, macOS가 줄 단위 신호를 만들 때 쓰는 값).
+- 기본: 휠 Windows식 · macOS 그대로, 트랙패드 Mac식. 메뉴 "스크롤 ▸"에 둘의 Windows식 켬/끔.
+- 시험: 실제 휠 없이 다른 프로세스에서 줄·픽셀 스크롤을 보내고 듣기만 하는 탭(`.cgAnnotatedSessionEventTap`)으로 바뀐 값을 본다. `epp://scroll/settings`(또는 `-debugURL`)로 설정을 연다.
+
 ## 화면 규칙 (모든 기능이 같게)
 
 - **기능 이름은 하는 일로**: 화면에는 앱 이름(Keepy, Peeky) 대신 기능 이름을 쓴다. `EppModuleInfo`의 `nameKo`/`nameEn`.
-  클립보드(Keepy) · 메뉴바(Peeky) · 타이머(Clocky) · 스티커(Floaty) · 캡처(Grabby) · 이미지 보기(Viewer).
+  클립보드(Keepy) · 메뉴바(Peeky) · 타이머(Clocky) · 스티커(Floaty) · 캡처(Grabby) · 이미지 보기(Viewer) · 스크롤(Scroll).
   코드 폴더·클래스·id·`storageName`(데이터 폴더, 로그 이름)은 옛 이름 그대로 둔다(바꾸면 저장한 설정과 데이터를 못 찾는다).
   화면 문구에 앱 이름을 쓰지 않는다. 기능이 아니라 앱 전체를 말할 때는 "Epp".
 - **권한은 Epp 한 곳에서**: Mac은 권한을 Epp 앱 하나에 준다. 기능은 `static var permissionNeeds`로 무엇을 왜 쓰는지만 알리고,
@@ -271,6 +282,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - [ ] 이미지 보기: 실제 사진 폴더(데스크톱 등 접근 묻기), Finder "다음으로 열기", 캡처로 표시·띄우기, 슬라이드쇼를 실제로 눌러 확인
 - [ ] 타이머: 남은 시간 메뉴바 항목, 캘린더 권한 묻기를 실제로 확인
 - [ ] 스티커: 앱 메뉴 합치기(⌘D·서식 등)와 알람 알림을 실제로 눌러 확인
+- [ ] 스크롤: 실제 마우스 휠·트랙패드로 방향·줄 수 확인(로지텍 등 매끄러운 휠이 휠로 잡히는지)
 - [ ] Peeky를 실제로 켜서 확인(권한, 그룹 아이콘, 숨기기·정리, 끄고 켤 때 아이콘이 깨끗이 사라지는지)
 - [x] 다른 Mac에서 써 보기: 인증서를 믿게 하지 않은 Mac에서도 dmg로 설치해 권한(손쉬운 사용·화면 기록)이 잘 먹었다(2026-11-25).
 - [x] 첫 릴리스 v0.1.0(2026-11-25): 저장소 공개, GitHub 릴리스, dmg SHA-256 확인함. 다음 버전부터 앱 안 자동 업데이트가 동작한다.
