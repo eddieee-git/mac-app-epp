@@ -14,7 +14,9 @@ private func event(_ title: String, startsIn seconds: TimeInterval, feed: UUID =
                          end: start.addingTimeInterval(1800), calendarName: "업무", feedID: feed)
 }
 
-@Suite(.serialized) struct CalendarAlertTests {
+/// 메인 스레드에서 돈다. ClockStore가 메인 런 루프에 거는 타이머가 시험 도중 끼어들어
+/// (Mac이 느릴 때) 먼저 울리거나 끄면 결과가 바뀌었다.
+@MainActor @Suite(.serialized) struct CalendarAlertTests {
     @Test func 알림_시각에_울리고_다시_켜도_또_울리지_않는다() {
         let (store, defaults, name) = makeStore()
         defer { defaults.removePersistentDomain(forName: name) }
