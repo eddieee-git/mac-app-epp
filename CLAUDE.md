@@ -56,6 +56,7 @@ swift scripts/sign-update.swift public  # 업데이트 서명 키의 공개 키 
 
 2026-12-06부터 작업 Mac은 이 가상 머신(Eddies-Virtual-Machine) 하나다. 처음 만들던 Mac은 쓰지 않는다.
 `~/.config/epp`를 그 Mac에서 옮겨 왔다(인증서 가져오기·믿게 하기 끝). 가상 머신 밖 백업은 사용자가 따로 둔다.
+이 Mac 단독 점검(2026-12-06): test.sh·e2e-update.sh 통과, 인증서 서명·업데이트 키 짝 확인, gh 로그인(repo 권한), Homebrew(/opt/homebrew).
 
 저장소만 있으면 빌드·시험·실행은 된다. 필요한 것: Apple 실리콘 Mac, macOS 14+, Command Line Tools(`xcode-select --install`).
 

@@ -28,10 +28,19 @@ enum SelfTest {
         let realCrypto = CaptureFiles.crypto
         CaptureFiles.crypto = EppCrypto(testKey: SymmetricKey(size: .bits256))
         defer { CaptureFiles.crypto = realCrypto }
-        // 설정을 쓰는 점검을 위해 임시 저장소로 만든다(기능을 켜지 않은 채 점검할 때).
-        if AppSettings.shared == nil {
-            let suite = UserDefaults.testSuiteName("grabby-selftest")
-            AppSettings.shared = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        // 설정을 쓰는 점검은 늘 임시 저장소로 한다. 예전에는 `shared == nil`일 때만 바꿨는데 shared는 nil이 될 수 없어서
+        // 점검이 앱 기본 저장소(~/Library/Preferences/Epp.plist)에 단축키 설정을 써 두었다.
+        // shared를 처음 읽을 때 GrabbyStorage.defaults로 만들어지며 단축키를 써 두므로, 읽기 전에 저장소부터 바꾼다.
+        let suite = UserDefaults.testSuiteName("grabby-selftest")
+        let testDefaults = UserDefaults(suiteName: suite)!
+        let realDefaults = GrabbyStorage.defaults
+        GrabbyStorage.defaults = testDefaults
+        let realSettings = AppSettings.shared
+        AppSettings.shared = AppSettings(defaults: testDefaults)
+        defer {
+            AppSettings.shared = realSettings
+            GrabbyStorage.defaults = realDefaults
+            UserDefaults.removeTestSuite(suite)
         }
         let suites: [(String, () throws -> Void)] = [
             ("AnnotationTests.codableRoundTrip", SelfTest_AnnotationTests.test_codableRoundTrip),
