@@ -54,6 +54,9 @@ swift scripts/sign-update.swift public  # 업데이트 서명 키의 공개 키 
 
 ## 다른 Mac에서 이어서 하기
 
+2026-12-06부터 작업 Mac은 이 가상 머신(Eddies-Virtual-Machine) 하나다. 처음 만들던 Mac은 쓰지 않는다.
+`~/.config/epp`를 그 Mac에서 옮겨 왔다(인증서 가져오기·믿게 하기 끝). 가상 머신 밖 백업은 사용자가 따로 둔다.
+
 저장소만 있으면 빌드·시험·실행은 된다. 필요한 것: Apple 실리콘 Mac, macOS 14+, Command Line Tools(`xcode-select --install`).
 
 ```bash
@@ -312,6 +315,6 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - [x] 다른 Mac에서 써 보기: 인증서를 믿게 하지 않은 Mac에서도 dmg로 설치해 권한(손쉬운 사용·화면 기록)이 잘 먹었다(2026-11-25).
 - [x] 첫 릴리스 v0.1.0(2026-11-25): 저장소 공개, GitHub 릴리스, dmg SHA-256 확인함. 다음 버전부터 앱 안 자동 업데이트가 동작한다.
 - [x] 옛 단독 앱 정리(2026-12-06): GitHub 저장소 mac-app-clocky·keepy·peeky·grabby·floaty와 Floaty-dev를 사용자 확인 뒤 지웠다.
-  이 Mac(가상 머신)에는 옛 앱·코드 폴더·데이터가 없었다. **처음 만들던 Mac에 ../Clocky 등 코드 폴더나 설치된 옛 앱이 남아 있으면 그 Mac에서 사용자에게 묻고 지운다.**
+  이 Mac(가상 머신)에는 옛 앱·코드 폴더·데이터가 없었다.
   앞으로는 Epp 하나로 관리한다. 옛 앱 데이터 가져오기는 만들지 않는다(사용자 혼자 쓰므로 필요 없다고 했다. 2026-11-23).
 - [x] `../mac-app/scripts/sync-shared.sh`가 Epp에도 AppUpdater를 복사하게 하기(2026-11-26. `../mac-app/scripts/sync-shared.sh Epp`)
