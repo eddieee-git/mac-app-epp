@@ -261,7 +261,7 @@ struct FlipTimerView: View {
                         .foregroundStyle(.secondary)
                         // 창 누르기는 손쉬운 사용(VoiceOver 등)으로 할 수 없어서 이 안내를 "끄기" 버튼으로 읽게 한다.
                         .accessibilityElement()
-                        .accessibilityLabel(L("끄기"))
+                        .accessibilityLabel(L("울림 끄기"))
                         .accessibilityHint(L("창을 누르거나 Esc로 끄기"))
                         .accessibilityAddTraits(.isButton)
                         .accessibilityAction { store.stopRinging() }
