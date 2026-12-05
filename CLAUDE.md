@@ -14,7 +14,7 @@ Swift Package 하나로, Xcode 없이 Command Line Tools만으로 빌드한다. 
 
 ## 지켜야 할 것
 
-- **기존 단독 앱 저장소(../Clocky, ../Floaty, ../Grabby, ../Keepy, ../Peeky, 있으면)는 건드리지 않는다.** 코드는 이미 복사해 왔고 따로 간다. 아래 "원본: …"은 기록용이다.
+- 옛 단독 앱(Clocky, Floaty, Grabby, Keepy, Peeky)은 코드를 Epp로 옮겼고 GitHub 저장소는 지웠다(2026-12-06). 아래 "원본: …"은 기록용이다.
 - **사용자의 실제 앱·데이터를 건드리지 않는다.** 시험은 디버그 빌드 `Epp Dev`(번들 ID `com.eddieee.Epp.dev`, 데이터 `~/Library/Application Support/Epp Dev/`)로 한다.
 - **기능은 처음에 모두 꺼져 있다.** 꺼진 기능은 객체를 만들지 않는다(타이머·단축키·창 없음).
 - 사용자 문구는 한국어로 쓰고 영어 번역을 함께 넣는다.
@@ -304,6 +304,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - [ ] Peeky를 실제로 켜서 확인(권한, 그룹 아이콘, 숨기기·정리, 끄고 켤 때 아이콘이 깨끗이 사라지는지)
 - [x] 다른 Mac에서 써 보기: 인증서를 믿게 하지 않은 Mac에서도 dmg로 설치해 권한(손쉬운 사용·화면 기록)이 잘 먹었다(2026-11-25).
 - [x] 첫 릴리스 v0.1.0(2026-11-25): 저장소 공개, GitHub 릴리스, dmg SHA-256 확인함. 다음 버전부터 앱 안 자동 업데이트가 동작한다.
-- [ ] 옛 단독 앱 정리: 릴리스 뒤 **사용자가 따로 말하면** 옛 저장소 5개·설치된 앱·코드 폴더를 지운다(그전에는 건드리지 않는다).
+- [x] 옛 단독 앱 정리(2026-12-06): GitHub 저장소 mac-app-clocky·keepy·peeky·grabby·floaty와 Floaty-dev를 사용자 확인 뒤 지웠다.
+  이 Mac(가상 머신)에는 옛 앱·코드 폴더·데이터가 없었다. **처음 만들던 Mac에 ../Clocky 등 코드 폴더나 설치된 옛 앱이 남아 있으면 그 Mac에서 사용자에게 묻고 지운다.**
   앞으로는 Epp 하나로 관리한다. 옛 앱 데이터 가져오기는 만들지 않는다(사용자 혼자 쓰므로 필요 없다고 했다. 2026-11-23).
 - [x] `../mac-app/scripts/sync-shared.sh`가 Epp에도 AppUpdater를 복사하게 하기(2026-11-26. `../mac-app/scripts/sync-shared.sh Epp`)
