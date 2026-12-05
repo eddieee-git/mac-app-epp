@@ -42,6 +42,10 @@ enum Localization {
         ("나란히 비교 (C)", "Compare Side by Side (C)"),
         ("슬라이드쇼 (P)", "Slideshow (P)"),
         ("크게 보기 (Space)", "Full Screen (Space)"),
+        ("이전 이미지", "Previous Image"),
+        ("다음 이미지", "Next Image"),
+        ("하위 폴더 펼치기", "Expand Subfolders"),
+        ("하위 폴더 접기", "Collapse Subfolders"),
         ("정보 (I)", "Info (I)"),
         // 큰 이미지
         ("왼쪽에서 폴더를 고르세요", "Choose a folder on the left"),

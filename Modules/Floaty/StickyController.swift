@@ -932,7 +932,8 @@ struct StickyView: View {
                         Button(L("숨기기")) { controller.hide() }
                         Button(L("삭제"), role: .destructive) { controller.delete() }
                     } label: {
-                        Image(systemName: "paintpalette")
+                        // 메뉴에만 이름을 주면 스티커가 뒤로 갈 때 아이콘 이름("paintpalette")으로 읽혀 그림에도 준다.
+                        Image(systemName: "paintpalette").accessibilityLabel(L("색과 메뉴"))
                     }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)

@@ -234,6 +234,8 @@ struct FolderRowView: View {
             }
             .buttonStyle(.plain)
             .disabled(!model.hasChildren(row.path))
+            .accessibilityLabel(model.expanded.contains(row.path) ? L("하위 폴더 접기") : L("하위 폴더 펼치기"))
+            .accessibilityHidden(!model.hasChildren(row.path))
             Image(systemName: row.symbol)
                 .frame(width: 18)
                 .foregroundStyle(selected ? Color.white : Color.accentColor)
@@ -318,6 +320,7 @@ struct ViewerToolbar: View {
         }
         .buttonStyle(.borderless)
         .help(help)
+        .accessibilityLabel(help)
     }
 }
 
@@ -420,9 +423,9 @@ struct StageOverlay: View {
         ZStack {
             if model.files.count > 1 && model.compareURL == nil {
                 HStack {
-                    roundButton("chevron.left") { model.previous() }
+                    roundButton("chevron.left", L("이전 이미지")) { model.previous() }
                     Spacer()
-                    roundButton("chevron.right") { model.next() }
+                    roundButton("chevron.right", L("다음 이미지")) { model.next() }
                 }
                 .padding(.horizontal, 14)
                 .opacity(hovering ? 1 : 0)
@@ -461,18 +464,19 @@ struct StageOverlay: View {
         .onDrag { model.current.flatMap { NSItemProvider(contentsOf: $0.url) } ?? NSItemProvider() }
     }
 
-    private func roundButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+    private func roundButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 40, height: 40)
                 .background(Circle().fill(.black.opacity(0.35)))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func smallButton(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: symbol).frame(width: 22, height: 20) }
-            .buttonStyle(.borderless).help(help)
+            .buttonStyle(.borderless).help(help).accessibilityLabel(help)
     }
 }
 
