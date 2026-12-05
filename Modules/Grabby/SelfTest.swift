@@ -30,7 +30,7 @@ enum SelfTest {
         defer { CaptureFiles.crypto = realCrypto }
         // 설정을 쓰는 점검을 위해 임시 저장소로 만든다(기능을 켜지 않은 채 점검할 때).
         if AppSettings.shared == nil {
-            let suite = "grabby-selftest-\(UUID().uuidString)"
+            let suite = UserDefaults.testSuiteName("grabby-selftest")
             AppSettings.shared = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         }
         let suites: [(String, () throws -> Void)] = [

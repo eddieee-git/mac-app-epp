@@ -57,9 +57,9 @@ enum SnapSelfTest {
         expect(SnapLayout.neighbor(of: 0, in: [areas[0]], forward: true) == nil, "화면이 하나면 없음")
 
         print("설정")
-        let suite = "epp-snap-selftest-\(UUID().uuidString)"
+        let suite = UserDefaults.testSuiteName("epp-snap-selftest")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { UserDefaults.removeTestSuite(suite) }
         let settings = SnapSettings(defaults: defaults)
         expect(settings.combo(for: .leftHalf)?.displayText == "⌥⌘←" && settings.combo(for: .nextDisplay)?.displayText == "⌃⌥⌘→",
                "기본 단축키 ⌥⌘← · ⌃⌥⌘→")

@@ -1,16 +1,17 @@
 import Foundation
+import EppKit
 import Testing
 @testable import Clocky
 
 private func makeDefaults() -> (UserDefaults, String) {
-    let name = "ClockyMissed-\(UUID().uuidString)"
+    let name = UserDefaults.testSuiteName("ClockyMissed")
     return (UserDefaults(suiteName: name)!, name)
 }
 
 @Suite(.serialized) struct MissedAndAwakeTests {
     @Test func 한_시간보다_늦은_알람은_울리지_않고_놓친_것으로_남긴다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         var notified = 0
         store.onMissed = { notified += 1 }
@@ -31,7 +32,7 @@ private func makeDefaults() -> (UserDefaults, String) {
 
     @Test func 늦지_않은_알람은_울리고_놓친_것이_아니다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let alarm = store.addAlarm(minutes: 7 * 60)
         store.forceNext(alarm, Date().addingTimeInterval(-60))
@@ -43,7 +44,7 @@ private func makeDefaults() -> (UserDefaults, String) {
 
     @Test func 꺼져_있는_동안_오래전에_끝난_타이머와_알람을_켤_때_알린다() throws {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         var timer = ClockStore.SavedTimer(id: UUID(), name: "빨래", duration: 600)
         timer.phase = "running"
         timer.endDate = Date().addingTimeInterval(-3 * 3600)
@@ -55,7 +56,7 @@ private func makeDefaults() -> (UserDefaults, String) {
 
     @Test func 타이머가_돌거나_10분_안에_울릴_것이_있으면_깨어_있게() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         #expect(!store.needsMacAwake)
         let alarm = store.addAlarm(minutes: 7 * 60)

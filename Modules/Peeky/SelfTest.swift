@@ -1,6 +1,7 @@
 import CoreGraphics
 import CryptoKit
 import Foundation
+import EppKit
 
 /// `Epp --self-test`(scripts/test.sh)가 돌리는 Peeky 점검. 실제 설정·권한·메뉴 막대는 건드리지 않는다.
 @MainActor
@@ -63,9 +64,9 @@ enum SelfTest {
         expect(probe?.hasContent == true, "잘라 낸 자리에 그림이 있음(위아래가 뒤집히지 않음)")
 
                 print("그룹 설정")
-        let suite = "peeky-selftest-\(UUID().uuidString)"
+        let suite = UserDefaults.testSuiteName("peeky-selftest")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { UserDefaults.removeTestSuite(suite) }
         let prefs: Preferences = Preferences(defaults: defaults)
         let first = prefs.groups.first?.id
         expect(first != nil, "처음에 그룹 하나")

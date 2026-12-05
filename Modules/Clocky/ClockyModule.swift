@@ -418,9 +418,9 @@ public final class ClockyModule: NSObject, EppModule, NSMenuDelegate {
             ok = ok && condition
         }
         expect(KeyCombo.defaults[HotKeyAction.toggleClock.rawValue]?.displayText == "⌃⌥C", "시계 창 기본 ⌃⌥C")
-        let suite = "clocky-selftest-\(UUID().uuidString)"
+        let suite = UserDefaults.testSuiteName("clocky-selftest")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { UserDefaults.removeTestSuite(suite) }
         let settings = ClockySettings(defaults: defaults)
         expect(settings.hotKeys == KeyCombo.defaults && settings.snoozeMinutes == 5 && settings.calendarAutoDismissMinutes == 10, "기본값(일정 알림 10분 뒤 저절로 끄기 포함)")
         expect(Localization.english["울림 끄기"] != nil, "영어 사전 읽기")

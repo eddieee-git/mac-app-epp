@@ -64,9 +64,9 @@ enum SelfTest {
         NoteCrypto.testKey = key
 
         print("설정")
-        let suite = "floaty-selftest-\(UUID().uuidString)"
+        let suite = UserDefaults.testSuiteName("floaty-selftest")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { UserDefaults.removeTestSuite(suite) }
         let settings = AppSettings(defaults: defaults, directory: dir)
         expect(settings.hotKeys == KeyCombo.defaults, "기본 단축키")
         expect(settings.opacity > 0.3 && settings.newNoteWidth >= 200, "기본값")

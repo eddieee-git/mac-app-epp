@@ -1,9 +1,10 @@
 import Foundation
+import EppKit
 import Testing
 @testable import Clocky
 
 private func makeStore() -> (ClockStore, UserDefaults, String) {
-    let name = "ClockyCalendarTests-\(UUID().uuidString)"
+    let name = UserDefaults.testSuiteName("ClockyCalendarTests")
     let defaults = UserDefaults(suiteName: name)!
     return (ClockStore(defaults: defaults), defaults, name)
 }
@@ -19,7 +20,7 @@ private func event(_ title: String, startsIn seconds: TimeInterval, feed: UUID =
 @MainActor @Suite(.serialized) struct CalendarAlertTests {
     @Test func 알림_시각에_울리고_다시_켜도_또_울리지_않는다() {
         let (store, defaults, name) = makeStore()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         store.calendarLead = 300
         let meeting = event("회의", startsIn: 299)
         store.setCalendarEvents([meeting])
@@ -41,7 +42,7 @@ private func event(_ title: String, startsIn seconds: TimeInterval, feed: UUID =
 
     @Test func 울리는_일정_알림은_정한_시간이_지나면_저절로_꺼진다() throws {
         let (store, defaults, name) = makeStore()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         store.calendarLead = 0
         store.calendarAutoDismiss = 0.3
         let meeting = event("회의", startsIn: -1)
@@ -68,7 +69,7 @@ private func event(_ title: String, startsIn seconds: TimeInterval, feed: UUID =
 
     @Test func 건너뛴_일정과_너무_늦은_일정은_울리지_않는다() {
         let (store, defaults, name) = makeStore()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         store.calendarLead = 0
         let skipped = event("건너뜀", startsIn: -1)
         let late = event("늦음", startsIn: -20 * 60)
@@ -81,7 +82,7 @@ private func event(_ title: String, startsIn seconds: TimeInterval, feed: UUID =
 
     @Test func 다시_울림은_정한_시간_뒤에_한_번_더() {
         let (store, defaults, name) = makeStore()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         store.calendarLead = 0
         store.snoozeMinutes = 10
         let call = event("통화", startsIn: -1)
@@ -100,7 +101,7 @@ private func event(_ title: String, startsIn seconds: TimeInterval, feed: UUID =
 
     @Test func 다음_알림은_알람과_일정_중_이른_것() {
         let (store, defaults, name) = makeStore()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         store.calendarLead = 300
         let alarm = store.addAlarm(minutes: 7 * 60)
         store.forceNext(alarm, Date().addingTimeInterval(3600))

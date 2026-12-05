@@ -82,9 +82,9 @@ enum ViewerSelfTest {
         expect(ImageFiles.hasQuarantine(dir.appendingPathComponent("메모.txt")), "이미지 아닌 파일은 그대로")
 
         print("넘기기")
-        let suite = "viewer-selftest-\(UUID().uuidString)"
+        let suite = UserDefaults.testSuiteName("viewer-selftest")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        defer { UserDefaults.removeTestSuite(suite) }
         let settings = ViewerSettings(defaults: defaults)
         let model = ViewerModel(settings: settings)
         model.open(folder: dir)

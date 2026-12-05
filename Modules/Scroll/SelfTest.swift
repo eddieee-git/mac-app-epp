@@ -51,9 +51,9 @@ enum ScrollSelfTest {
         expect(ScrollRewriter.rewrite(ScrollDeltas(), source: .wheel, rule: three, systemNatural: true) == nil, "움직임 없으면 그대로")
 
         print("설정")
-        let suite = "epp-scroll-selftest-\(UUID().uuidString)"
+        let suite = UserDefaults.testSuiteName("epp-scroll-selftest")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { UserDefaults.removeTestSuite(suite) }
         let settings = ScrollSettings(defaults: defaults)
         expect(settings.wheelStyle == .windows && settings.wheelLines == 0 && settings.smoothStyle == .mac && !settings.chosen,
                "기본: 휠 Windows식 · macOS 그대로 · 트랙패드 Mac식")

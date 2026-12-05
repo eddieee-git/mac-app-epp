@@ -1,11 +1,12 @@
 import Foundation
+import EppKit
 import Testing
 @testable import Clocky
 
 /// 다른 기능(스티커)의 알람을 타이머가 타이머 알람과 똑같이 울리는지(EppAlertBoard → ClockStore).
 @Suite(.serialized) struct ExternalAlertTests {
     private func makeStore() -> (ClockStore, UserDefaults, String) {
-        let name = "ClockyExternalTests-\(UUID().uuidString)"
+        let name = UserDefaults.testSuiteName("ClockyExternalTests")
         let defaults = UserDefaults(suiteName: name)!
         return (ClockStore(defaults: defaults), defaults, name)
     }
@@ -18,7 +19,7 @@ import Testing
 
     @Test func 미리_알림_없이_그_시각에_울리고_끄면_스티커에_알린다() {
         let (store, defaults, name) = makeStore()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         store.calendarLead = 600
         let soon = sticky("📝 장보기", at: 300)
         store.setExternalEvents([soon])
@@ -36,7 +37,7 @@ import Testing
 
     @Test func 다시_울림은_스티커가_새_시각으로_올린다() {
         let (store, defaults, name) = makeStore()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         store.snoozeMinutes = 5
         let due = sticky("📝 회의", at: -1)
         store.setExternalEvents([due])
@@ -52,7 +53,7 @@ import Testing
 
     @Test func 스티커에서_끄면_그_알람만_멈춘다() {
         let (store, defaults, name) = makeStore()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let due = sticky("📝 물 주기", at: -1)
         store.setExternalEvents([due])
         store.tick()
@@ -66,9 +67,9 @@ import Testing
 
 @Suite(.serialized) struct AlarmNoteTests {
     @Test func 알람_메모를_저장하고_복제하고_울릴_때_보여_준다() {
-        let name = "ClockyNoteTests-\(UUID().uuidString)"
+        let name = UserDefaults.testSuiteName("ClockyNoteTests")
         let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let id = store.addAlarm()
         store.setAlarmNote(id, "  약 먹고 물 마시기 \n")
@@ -83,9 +84,9 @@ import Testing
 
 @Suite(.serialized) struct StopwatchTests {
     @Test func 스톱워치는_멈췄다_이어서_재고_랩을_남기고_다시_켜도_이어진다() throws {
-        let name = "ClockyStopwatchTests-\(UUID().uuidString)"
+        let name = UserDefaults.testSuiteName("ClockyStopwatchTests")
         let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         #expect(!store.stopwatchInUse && store.stopwatchElapsed() == 0)
         store.startStopwatch()

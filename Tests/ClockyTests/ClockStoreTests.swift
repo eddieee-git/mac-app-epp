@@ -5,7 +5,7 @@ import Testing
 
 /// 시험마다 따로 쓰고 지우는 설정 저장소.
 private func makeDefaults() -> (UserDefaults, String) {
-    let name = "ClockyTests-\(UUID().uuidString)"
+    let name = UserDefaults.testSuiteName("ClockyTests")
     return (UserDefaults(suiteName: name)!, name)
 }
 
@@ -14,7 +14,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 @Suite(.serialized) struct ClockStoreTests {
     @Test func 옛_설정을_첫_항목으로_옮긴다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         defaults.set("라면", forKey: "timerName")
         defaults.set(180, forKey: "timerDuration")
         defaults.set("기상", forKey: "alarmName")
@@ -33,7 +33,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 언어가_박힌_기본_이름은_번호로_바꾼다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         defaults.set(encode([ClockStore.SavedTimer(id: UUID(), name: "타이머 3", duration: 60),
                              ClockStore.SavedTimer(id: UUID(), name: "라면", duration: 60)]), forKey: "timers")
         defaults.set(encode([ClockStore.SavedAlarm(id: UUID(), name: "Alarm 2", minutes: 60, enabled: false, repeats: true)]),
@@ -53,7 +53,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 도는_타이머와_멈춘_타이머를_저장하고_다시_읽는다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let a = store.timers[0].id
         let b = store.addTimer()
@@ -89,7 +89,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 알람이_울리고_한_번_알람은_꺼지고_매일_알람은_다시_잡힌다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let once = store.addAlarm(minutes: 7 * 60)
         store.setAlarmDays(once, [])
@@ -111,7 +111,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 다시_울림은_5분_뒤에_한_번_더_울린다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let alarm = store.addAlarm(minutes: 7 * 60)
         store.setAlarmDays(alarm, [])
@@ -139,7 +139,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 할_일이_없으면_깨어나지_않고_있으면_다음_경계에_깨어난다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let now = Date()
         #expect(store.nextWake(after: now) == nil)
@@ -164,7 +164,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 지운_항목을_되돌린다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let undo = UndoManager()
         undo.groupsByEvent = false
@@ -183,7 +183,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 복제하고_여러_개를_한_번에_지우고_되돌린다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let undo = UndoManager()
         undo.groupsByEvent = false
@@ -207,7 +207,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 다시_울림을_취소한다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let a = store.addAlarm(minutes: 7 * 60)
         store.forceSnooze(a, Date().addingTimeInterval(60))
@@ -218,7 +218,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 목록은_보기_검색_정렬을_따른다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let settings = ClockySettings()
         let model = ClockListModel(store: store, settings: settings)
@@ -253,7 +253,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 설정한_미리_깜빡임_시간을_쓴다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let id = store.timers[0].id
         store.setDuration(id, 100)
@@ -277,7 +277,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 꺼진_동안_지난_알람은_1시간_안이면_울린다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let recent = Date().addingTimeInterval(-60)
         let old = Date().addingTimeInterval(-7200)
         defaults.set(encode([
@@ -295,7 +295,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 읽지_못한_저장값은_따로_남긴다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let garbage = Data("not json".utf8)
         defaults.set(garbage, forKey: "timers")
         defaults.set(garbage, forKey: "alarms")
@@ -307,7 +307,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 시계를_바꾸면_도는_타이머와_다시_울림을_같이_옮긴다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let id = store.timers[0].id
         store.setDuration(id, 600)
@@ -325,7 +325,7 @@ private func encode<T: Encodable>(_ value: T) -> Data { try! JSONEncoder().encod
 
     @Test func 알람마다_소리를_정하고_저장한다() {
         let (defaults, name) = makeDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { UserDefaults.removeTestSuite(name) }
         let store = ClockStore(defaults: defaults)
         let a = store.addAlarm(minutes: 60)
         store.setAlarmSound(a, "Ping")

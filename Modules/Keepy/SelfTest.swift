@@ -163,9 +163,9 @@ enum SelfTest {
 
     private static func settings() {
         print("설정")
-        let suite = "keepy-selftest-\(UUID().uuidString)"
+        let suite = UserDefaults.testSuiteName("keepy-selftest")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { UserDefaults.removeTestSuite(suite) }
 
         let first = AppSettings(defaults: defaults)
         expect(first.hotKey == .openHistoryDefault, "기본 단축키")
