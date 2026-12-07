@@ -25,6 +25,20 @@ enum SelfTest {
         let migrated = KeyCombo.migrated(["collapseAll": KeyCombo.renameDefault])
         expect(migrated[HotKeyAction.toggleCollapse.rawValue] == KeyCombo.renameDefault, "옛 단축키 옮기기")
 
+        print("끌어 옮기기")
+        // 왼쪽 화면(0…1920)과 오른쪽 화면(1920…3360, 더 낮음). 잡은 거리는 화면을 넘어가도 그대로.
+        let screens = [NSRect(x: 0, y: 0, width: 1920, height: 1137), NSRect(x: 1920, y: -200, width: 1440, height: 837)]
+        let start = NSPoint(x: 1700, y: 500)
+        let across = StickyDrag.origin(start: start, delta: CGVector(dx: 600, dy: -300), height: 300,
+                                       mouse: NSPoint(x: 2400, y: 400), screens: screens)
+        expect(across == NSPoint(x: 2300, y: 200), "다른 화면으로 넘어가도 잡은 자리 그대로 \(across)")
+        let back = StickyDrag.origin(start: start, delta: CGVector(dx: 0, dy: 0), height: 300,
+                                     mouse: NSPoint(x: 1800, y: 700), screens: screens)
+        expect(back == start, "돌아와도 처음 자리")
+        let top = StickyDrag.origin(start: NSPoint(x: 2000, y: 300), delta: CGVector(dx: 0, dy: 400), height: 300,
+                                    mouse: NSPoint(x: 2100, y: 650), screens: screens)
+        expect(top.y == 637 - 300, "메뉴바 아래로 제목이 숨지 않음 \(top)")
+
         print("저장")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("floaty-selftest-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }

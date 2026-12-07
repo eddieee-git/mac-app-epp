@@ -31,3 +31,15 @@ enum StickySnap {
         candidates.filter { abs($0 - value) <= threshold }.min { abs($0 - value) < abs($1 - value) }
     }
 }
+
+/// 제목을 잡고 끄는 동안 스티커 자리. 잡은 자리(마우스와 창의 거리)를 그대로 지키고,
+/// 마우스가 있는 화면의 메뉴바 아래로만 제목이 숨지 않게 위쪽만 막는다(다른 모니터로 넘어가도 같다).
+enum StickyDrag {
+    static func origin(start: NSPoint, delta: CGVector, height: CGFloat, mouse: NSPoint, screens: [NSRect]) -> NSPoint {
+        var origin = NSPoint(x: start.x + delta.dx, y: start.y + delta.dy)
+        if let screen = screens.first(where: { NSMouseInRect(mouse, $0.insetBy(dx: 0, dy: -40), false) }) {
+            origin.y = min(origin.y, screen.maxY - height)
+        }
+        return origin
+    }
+}

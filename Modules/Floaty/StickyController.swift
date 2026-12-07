@@ -657,7 +657,7 @@ private struct TitleDragArea: NSViewRepresentable {
             }
             let wasFront = (window as? StickyPanel)?.wasKeyBeforeMouseDown == true
             let origin = window?.frame.origin
-            window?.performDrag(with: event)
+            trackDrag()
             guard event.clickCount == 1, wasFront else { return }
             let work = DispatchWorkItem { [weak self] in
                 guard let self, self.window?.frame.origin == origin else { return }
@@ -665,6 +665,24 @@ private struct TitleDragArea: NSViewRepresentable {
             }
             pendingClick = work
             DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval, execute: work)
+        }
+
+        /// 마우스를 놓을 때까지 창을 직접 옮긴다. `performDrag`는 다른 모니터로 넘어가면 잡은 자리가 어긋났다
+        /// (마우스와 스티커가 따로 움직임). 화면 전체 좌표(`NSEvent.mouseLocation`)로 처음 잡은 거리를 그대로 지킨다.
+        private func trackDrag() {
+            guard let window else { return }
+            let start = NSEvent.mouseLocation
+            let origin = window.frame.origin
+            var isMoving = false
+            while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
+                let mouse = NSEvent.mouseLocation
+                let dx = mouse.x - start.x, dy = mouse.y - start.y
+                // 살짝 흔들린 것은 누른 것으로 본다(제목 편집·더블클릭이 그대로 되게).
+                if !isMoving, abs(dx) < 3, abs(dy) < 3 { continue }
+                isMoving = true
+                window.setFrameOrigin(StickyDrag.origin(start: origin, delta: CGVector(dx: dx, dy: dy), height: window.frame.height,
+                                                        mouse: mouse, screens: NSScreen.screens.map(\.visibleFrame)))
+            }
         }
     }
 
