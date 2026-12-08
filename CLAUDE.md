@@ -158,6 +158,12 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 오른쪽 클릭 메뉴의 "Peeky 종료"와 업데이트 항목을 뺐다(종료는 Epp 메뉴). 설정에서 로그인·언어·업데이트·정보를 뺐다.
 - 진단 로그: 자기 로그 파일·설정을 없애고 `ItemStore.log` → `EppLog.write("메뉴바", …)`.
 - `Preferences.shared`는 처음 쓸 때 PeekyStorage로 만들고, `PeekyModule.init`이 Epp가 준 저장소로 바꿔 넣는다.
+- **macOS 27부터 구분선 늘리기가 안 먹는다**(메뉴바가 창 하나로 그려져 구분선만 길어지고 아이콘은 그대로. 사용자 보고 2026-12-07).
+  27에서는 `NativeMenuBarVisibility`가 비공개 MenuBarClientCore의 「시험 모드」 허용 목록(`MBAssessmentModeAssertion`)으로 숨긴다(Hidden Bar와 같은 방법).
+  접으면 남길 앱 번들 ID(`PeekyModule.nativeAllowedBundles`)만 주고 나머지는 macOS가 숨긴다. 펼치면 푼다. ⌘끌기 정리는 하지 않는다.
+  한계: 앱 단위, 시스템 항목(시계·제어 센터)은 늘 보임, 잡는 동안 시계로 알림 센터가 안 열림.
+  **`/Applications` 안의 Epp만 된다**(~/Applications·build에서 켜면 자기 아이콘까지 숨는다. 그래서 밖에서는 예전 방법 = 안 먹음).
+  시험: Epp Dev를 `/Applications`에 복사해 켜고 끝나면 지운다(`lsregister -u`도). 로그 첫 줄 `native=ok`면 이 방법.
 
 ## Floaty (Modules/Floaty) = 스티커
 

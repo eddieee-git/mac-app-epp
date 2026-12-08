@@ -25,6 +25,11 @@ final class MenuBarHider {
     var onBlocked: (() -> Void)?
     /// ‹ › 버튼이나 구분선을 오른쪽 클릭했을 때 메뉴를 띄운다.
     var onRightClick: ((NSStatusItem) -> Void)?
+    /// macOS 27: 접었을 때 메뉴바에 남길 앱(번들 ID). 나머지는 macOS가 숨긴다(`NativeMenuBarVisibility`).
+    var allowedBundles: () -> [String] = { [] }
+    private let native = NativeMenuBarVisibility()
+    /// macOS 27 이상에서는 구분선을 늘리는 대신 macOS의 허용 목록으로 숨긴다. 아이콘을 옮길(정리할) 필요도 없다.
+    var usesNativeHiding: Bool { NativeMenuBarVisibility.isAvailable }
 
     var isEnabled: Bool { divider != nil }
     /// 구분선과 ‹ › 버튼의 지금 자리(AppKit 좌표, x는 CG와 같다).
@@ -71,6 +76,7 @@ final class MenuBarHider {
             if let toggle { NSStatusBar.system.removeStatusItem(toggle) }
             self.divider = nil
             self.toggle = nil
+            native.release()
             isCollapsed = false
             cancelRecollapse()
         }
@@ -98,6 +104,17 @@ final class MenuBarHider {
 
     private func applyCollapse() {
         guard let divider else { return }
+        if usesNativeHiding {
+            isCollapsed = true
+            updateAppearance()
+            native.hold(allowing: allowedBundles()) { [weak self] ok in
+                guard let self, !ok, self.isCollapsed else { return }
+                // 잡지 못했으면 접힌 척하지 않는다.
+                self.isCollapsed = false
+                self.updateAppearance()
+            }
+            return
+        }
         divider.length = Self.collapsedLength
         isCollapsed = true
         updateAppearance()
@@ -129,9 +146,16 @@ final class MenuBarHider {
 
     func expand() {
         guard let divider else { return }
+        native.release()
         divider.length = Self.expandedLength
         isCollapsed = false
         updateAppearance()
+    }
+
+    /// macOS 27: 접힌 채로 남길 앱 목록이 바뀌었으면(앱을 켬, 보이기/숨기기를 바꿈) 다시 잡는다.
+    func refreshNativeHold() {
+        guard usesNativeHiding, isCollapsed, divider != nil else { return }
+        native.hold(allowing: allowedBundles())
     }
 
     @objc private func toggleClicked(_ sender: NSStatusBarButton) {

@@ -88,6 +88,7 @@ public final class PeekyModule: EppModule {
             if CommandLine.arguments.contains("--reset-icons") { StatusIconCheck.resetPositions() }
             if CommandLine.arguments.contains("--arrange") { StatusIconCheck.arrange() }
         }
+        hider.allowedBundles = { [weak self] in self?.nativeAllowedBundles() ?? [] }
         hider.onBlocked = { [weak self] in self?.showHiderBlocked() }
         hider.onRightClick = { [weak self] item in self?.showMenu(for: nil, on: item) }
         StatusIconCheck.arrange = { [weak self] in self?.arrangeMenuBar(collapseAfter: true) }
@@ -133,7 +134,7 @@ public final class PeekyModule: EppModule {
         })
 
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "-"
-        ItemStore.log("launch \(Bundle.main.bundlePath) version=\(version) axTrusted=\(AX.isTrusted) preflight=\(CGPreflightScreenCaptureAccess())")
+        ItemStore.log("launch \(Bundle.main.bundlePath) version=\(version) axTrusted=\(AX.isTrusted) preflight=\(CGPreflightScreenCaptureAccess()) native=\(NativeMenuBarVisibility.unavailableReason ?? "ok")")
         ItemStore.shared.checkScreenCapture()
         // 권한이 없으면 시작하기 상자와 함께 설정을 연다(처음 켤 때는 Epp가 이미 연다).
         if !AX.isTrusted {
@@ -259,6 +260,12 @@ public final class PeekyModule: EppModule {
     /// - 노치 뒤라 잡을 수 없거나 옮겨지지 않은 아이콘은 「옮기지 못함」으로 표시한다.
     private func arrangeMenuBar(collapseAfter: Bool) {
         guard isRunning, hider.isEnabled, AX.isTrusted else { return }
+        // macOS 27: 아이콘을 옮기지 않는다. 남길 앱 목록만 다시 알려 주면 macOS가 숨긴다.
+        if hider.usesNativeHiding {
+            ItemStore.shared.unmovableIDs = []
+            if hider.isCollapsed { hider.refreshNativeHold() } else if collapseAfter { hider.collapse() }
+            return
+        }
         // 옮기는 중에 또 바꾸면 예전에는 그냥 넘어가서, 다음 계기가 올 때까지 한참 안 움직였다. 끝난 뒤 한 번 더 한다.
         guard !isArranging else {
             arrangeAgain = true
@@ -359,7 +366,7 @@ public final class PeekyModule: EppModule {
                     EppToast.show(L("메뉴바 아이콘을 옮기는 중이에요 · 마우스는 잠깐 그대로 두세요"), symbol: "cursorarrow.motionlines")
                 }
                 moved += 1
-                ItemStore.log("arrange: move \(move.from.midX < divider.midX ? "show" : "hide") at \(elapsed())")
+                ItemStore.log("arrange: move \(move.from.midX < divider.midX ? "show" : "hide") \(item.id) x=\(Int(move.from.minX)) → \(Int(move.toX)) divider=\(Int(divider.minX))…\(Int(divider.maxX)) toggle=\(Int(toggle.minX)) at \(elapsed())")
                 pending = (item.id, item.displayName, move.from.midX < divider.midX)
                 ItemMover.perform([move]) {
                     MainActor.assumeIsolated { pointer = NSEvent.mouseLocation }
@@ -424,6 +431,26 @@ public final class PeekyModule: EppModule {
                 self.arrangeMenuBar(collapseAfter: collapseAfter)
             }
         }
+    }
+
+    /// macOS 27: 접었을 때 메뉴바에 남길 앱. 앱 단위라서 아이콘 하나라도 「보이기」인 앱은 남긴다.
+    /// 아직 못 본 앱(접힌 뒤에 켠 앱)은 「새 아이콘은 보이기」 설정을 따른다. Epp 자신은 늘 남긴다.
+    private func nativeAllowedBundles() -> [String] {
+        var shown = Set<String>(), hidden = Set<String>()
+        for item in ItemStore.shared.items where !item.isFixed {
+            if prefs.wantsHidden(item.id) { hidden.insert(item.bundleID) } else { shown.insert(item.bundleID) }
+        }
+        // 숨긴 앱은 숨어 있는 동안 목록에서 빠질 수 있으니 고른 것에서도 읽는다(아이콘 id = "번들 ID|…").
+        for id in prefs.hiddenOnlyIDs.union(prefs.assignments.keys) where prefs.wantsHidden(id) {
+            if let bundle = id.split(separator: "|").first { hidden.insert(String(bundle)) }
+        }
+        hidden.subtract(shown)
+        var allowed = shown
+        if prefs.newIconsVisible {
+            allowed.formUnion(Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)).subtracting(hidden))
+        }
+        if let own = Bundle.main.bundleIdentifier { allowed.insert(own) }
+        return Array(allowed)
     }
 
     /// 옮겨야 할 다음 아이콘. 옮겨야 하지만 노치 뒤라 잡을 수 없는 아이콘은 `blocked`로 돌려준다.
@@ -594,6 +621,8 @@ public final class PeekyModule: EppModule {
             return
         }
         ItemStore.shared.include(pid: pid)
+        // macOS 27: 접힌 동안 켠 앱은 허용 목록에 없어서 숨는다. 「보이기」 앱이면 목록에 더한다.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.hider.refreshNativeHold() }
         // 앱은 켠 뒤 조금 있다가 메뉴바 아이콘을 만든다. 늦게 만드는 앱을 위해 한 번 더 본다.
         scheduleRefresh(after: 1.5)
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.scheduleRefresh(after: 0) }
