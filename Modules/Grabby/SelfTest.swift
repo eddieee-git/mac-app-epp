@@ -64,6 +64,7 @@ enum SelfTest {
             ("KeyTests.systemScreenshotShortcutsAreRejected", SelfTest_KeyTests.test_systemScreenshotShortcutsAreRejected),
             ("KeyTests.defaultShortcutsDoNotCollide", SelfTest_KeyTests.test_defaultShortcutsDoNotCollide),
             ("KeyTests.displayText", SelfTest_KeyTests.test_displayText),
+            ("KeyTests.loupeSizeAndCorner", SelfTest_KeyTests.test_loupeSizeAndCorner),
             ("KeyTests.stitchesScreens", SelfTest_KeyTests.test_stitchesScreens),
             ("ScrollTests.stitchesScrolledFrames", SelfTest_ScrollTests.test_stitchesScrolledFrames),
             ("KeyTests.clipboardKeepsSizeAndScale", SelfTest_KeyTests.test_clipboardKeepsSizeAndScale),
@@ -262,6 +263,22 @@ enum SelfTest_CanvasTests {
 enum SelfTest_KeyTests {
     static func expect(_ c: @autoclosure () throws -> Bool, _ m: String = "", line: Int = #line) { SelfTest.expect(try c(), m, line: line) }
     static func require<T>(_ v: T?) throws -> T { guard let v else { throw SelfTest.Missing() }; return v }
+
+    /// 확대경: 20pt쯤을 8배로(가운데 픽셀이 있게 홀수), 자리는 오른쪽 아래, 마우스가 가까우면 다른 구석.
+    static func test_loupeSizeAndCorner() {
+        let retina = LoupeView(scale: 2), plain = LoupeView(scale: 1)
+        expect(retina.pixels == 41 && retina.cell == 4, "레티나 \(retina.pixels)px × \(retina.cell)pt")
+        expect(plain.pixels == 21 && plain.cell == 8, "일반 \(plain.pixels)px × \(plain.cell)pt")
+        let screen = CGRect(x: 0, y: 0, width: 1440, height: 900), size = retina.frame.size, m = LoupeView.margin
+        let bottomRight = CGPoint(x: 1440 - m - size.width, y: 900 - m - size.height)
+        let bottomLeft = CGPoint(x: m, y: 900 - m - size.height)
+        expect(LoupeView.origin(size: size, in: screen, avoiding: CGPoint(x: 400, y: 300), current: .zero) == bottomRight)
+        expect(LoupeView.origin(size: size, in: screen, avoiding: CGPoint(x: 1400, y: 860), current: bottomRight) == bottomLeft, "마우스가 오른쪽 아래면 왼쪽 아래로")
+        expect(LoupeView.origin(size: size, in: screen, avoiding: CGPoint(x: 400, y: 300), current: bottomLeft) == bottomLeft, "괜찮으면 그 자리에 둔다")
+        let top = LoupeView.origin(size: size, in: screen, avoiding: CGPoint(x: 700, y: 450), current: .zero,
+                                   keepingClear: [CGRect(x: 0, y: 500, width: 1440, height: 400)])
+        expect(top.y == m, "아래를 다 가리면 위 구석으로")
+    }
 
     static func test_codeLinksOpenOnlyWebAddresses() {
         expect(CodeReader.webURL("https://example.com/a?b=1") != nil)

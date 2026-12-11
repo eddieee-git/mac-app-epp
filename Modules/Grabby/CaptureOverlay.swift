@@ -261,7 +261,7 @@ final class OverlayView: NSView {
     var pickWindows = false { didSet { loupe.isHidden = true; needsDisplay = true } }
     /// QR 읽기 모드: 영역을 고르는 즉시 읽고 끝낸다.
     var readsCode = false { didSet { needsDisplay = true } }
-    private let loupe = LoupeView()
+    private let loupe: LoupeView
     /// 전체 화면 캡처: 화면 전체를 조금 줄여 가운데에 보여 준다. 영역 손잡이는 쓰지 않는다.
     private var isPreview = false
     private var help: NSView?
@@ -283,6 +283,7 @@ final class OverlayView: NSView {
     init(shot: ScreenShot, blank: Bool) {
         self.shot = shot
         self.blank = blank
+        loupe = LoupeView(scale: shot.scale)
         super.init(frame: CGRect(origin: .zero, size: shot.screen.frame.size))
         wantsLayer = true
         if !blank { screenWindows = WindowList.windows(on: shot.displayID) }
@@ -444,15 +445,14 @@ final class OverlayView: NSView {
     /// 창 고르기를 시작할 때의 마우스 위치. 손이 살짝 떨린 정도로는 앞 창 강조를 바꾸지 않는다.
     private var lockedFrom: CGPoint?
 
+    /// 확대경: 마우스 주변을 화면 구석(기본 오른쪽 아래)에 크게 보여 준다.
+    /// 설정에서 끄면 숨기지만 가운데 색은 계속 읽어 둔다(C 색 복사).
     private func showLoupe(at p: CGPoint) {
         guard !pickWindows else { return }
+        loupe.update(shot: shot, point: p, selection: dragStart != nil || resizing != nil ? selection : nil)
+        guard AppSettings.shared.showLoupe, !blank else { loupe.isHidden = true; return }
         loupe.isHidden = false
-        loupe.update(shot: shot, point: p)
-        let size = loupe.frame.size, gap: CGFloat = 24
-        var origin = CGPoint(x: p.x + gap, y: p.y + gap)
-        if origin.x + size.width > bounds.width { origin.x = p.x - gap - size.width }
-        if origin.y + size.height > bounds.height { origin.y = p.y - gap - size.height }
-        loupe.setFrameOrigin(origin)
+        loupe.setFrameOrigin(LoupeView.origin(size: loupe.frame.size, in: bounds, avoiding: p, current: loupe.frame.origin))
     }
 
     /// C: 돋보기 가운데 픽셀 색을 #RRGGBB로 복사한다.
@@ -482,6 +482,7 @@ final class OverlayView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         if let resizing, let selection {
             applySelection(resizing.resize(selection, to: p))
+            showLoupe(at: CGPoint(x: min(max(p.x, 0), bounds.width), y: min(max(p.y, 0), bounds.height)))
             return
         }
         guard let start = dragStart else { return }
@@ -494,6 +495,7 @@ final class OverlayView: NSView {
     override func mouseUp(with event: NSEvent) {
         if resizing != nil {
             resizing = nil
+            loupe.isHidden = true
             needsDisplay = true
             return
         }
@@ -643,6 +645,14 @@ final class OverlayView: NSView {
             moved.origin.y = min(max(moved.minY, 0), bounds.height - moved.height)
             applySelection(moved)
         }
+        // 움직인 모서리(옮기기는 왼쪽 위, ⌥ 크기는 오른쪽 아래)를 확대경으로 보여 준다. 마우스를 움직이면 숨는다.
+        guard let now = self.selection else { return }
+        let corner = resize ? CGPoint(x: now.maxX, y: now.maxY) : now.origin
+        loupe.update(shot: shot, point: corner, selection: now)
+        guard AppSettings.shared.showLoupe, !blank else { return }
+        loupe.isHidden = false
+        loupe.setFrameOrigin(LoupeView.origin(size: loupe.frame.size, in: bounds, avoiding: corner, current: loupe.frame.origin,
+                                              keepingClear: [now, toolbar?.frame ?? .null]))
     }
 
     /// 손잡이와 도구 막대를 영역에 맞춰 놓는다.
@@ -664,18 +674,35 @@ final class OverlayView: NSView {
     }
 }
 
-/// 커서 주변을 크게 보여 주는 돋보기. 가운데 픽셀의 좌표와 색도 보여 준다.
+/// 확대경: 마우스 주변 20pt쯤을 8배로(보간 없이 픽셀 그대로) 화면 구석에 보여 준다.
+/// 가운데 십자와 픽셀 좌표·색, 영역을 고르는 중이면 고른 크기도 보여 준다. 멈춘 화면 이미지에서 잘라 그린다.
 final class LoupeView: NSView {
-    private static let pixels = 15
-    private static let zoomSide: CGFloat = 135
-    private static let labelHeight: CGFloat = 34
+    /// 보여 줄 마우스 주변 넓이(pt)와 배율
+    static let spanPoints: CGFloat = 20
+    static let zoom: CGFloat = 8
+    static let labelHeight: CGFloat = 34
+    /// 화면 가장자리에서 띄우는 거리
+    static let margin: CGFloat = 20
+    /// 마우스가 확대경에서 이만큼 안으로 들어오면 다른 구석으로 옮긴다.
+    static let avoidDistance: CGFloat = 60
+
+    /// 가로·세로 픽셀 수(홀수라 가운데 픽셀이 있다)
+    let pixels: Int
+    /// 픽셀 하나를 그리는 크기(pt). 화면 픽셀에 딱 맞게 정수로 둔다.
+    let cell: CGFloat
+    var zoomSide: CGFloat { cell * CGFloat(pixels) }
     private var zoomed: CGImage?
     private var label = ""
+    private var detail: String?
     private(set) var hex: String?
     private var centerColor: NSColor?
 
-    init() {
-        super.init(frame: CGRect(x: 0, y: 0, width: Self.zoomSide, height: Self.zoomSide + Self.labelHeight))
+    init(scale: CGFloat) {
+        let scale = max(scale, 1)
+        pixels = Int((Self.spanPoints * scale / 2).rounded()) * 2 + 1
+        cell = max(2, (Self.zoom / scale).rounded())
+        let side = cell * CGFloat(pixels)
+        super.init(frame: CGRect(x: 0, y: 0, width: side, height: side + Self.labelHeight))
         wantsLayer = true
         layer?.cornerRadius = 8
         layer?.masksToBounds = true
@@ -687,6 +714,28 @@ final class LoupeView: NSView {
 
     override var isFlipped: Bool { true }
 
+    /// 확대경을 놓을 구석(왼쪽 위 원점 좌표). 오른쪽 아래 → 왼쪽 아래 → 오른쪽 위 → 왼쪽 위 순서로
+    /// 마우스와 `keepingClear`(고른 영역·도구 막대)를 가리지 않는 첫 자리. 지금 자리가 괜찮으면 그대로 둔다(왔다 갔다 하지 않게).
+    static func origin(size: CGSize, in bounds: CGRect, avoiding p: CGPoint, current: CGPoint,
+                       keepingClear: [CGRect] = []) -> CGPoint {
+        let m = margin
+        let corners = [
+            CGPoint(x: bounds.maxX - m - size.width, y: bounds.maxY - m - size.height),
+            CGPoint(x: bounds.minX + m, y: bounds.maxY - m - size.height),
+            CGPoint(x: bounds.maxX - m - size.width, y: bounds.minY + m),
+            CGPoint(x: bounds.minX + m, y: bounds.minY + m),
+        ]
+        func farFromPointer(_ o: CGPoint) -> Bool {
+            !CGRect(origin: o, size: size).insetBy(dx: -avoidDistance, dy: -avoidDistance).contains(p)
+        }
+        func clear(_ o: CGPoint) -> Bool {
+            let r = CGRect(origin: o, size: size)
+            return farFromPointer(o) && !keepingClear.contains { !$0.isNull && $0.intersects(r) }
+        }
+        if corners.contains(current), clear(current) { return current }
+        return corners.first(where: clear) ?? corners.first(where: farFromPointer) ?? corners[0]
+    }
+
     var swatch: NSImage? {
         guard let centerColor else { return nil }
         return NSImage(size: NSSize(width: 36, height: 36), flipped: false) { rect in
@@ -696,8 +745,9 @@ final class LoupeView: NSView {
         }
     }
 
-    func update(shot: ScreenShot, point p: CGPoint) {
-        let n = Self.pixels, half = n / 2
+    /// `selection`을 주면 고른 크기(픽셀)를 함께 보여 준다.
+    func update(shot: ScreenShot, point p: CGPoint, selection: CGRect? = nil) {
+        let n = pixels, half = n / 2
         let px = Int(p.x * shot.scale), py = Int(p.y * shot.scale)
         let region = CGRect(x: px - half, y: py - half, width: n, height: n)
         let imageRect = CGRect(x: 0, y: 0, width: shot.image.width, height: shot.image.height)
@@ -722,20 +772,26 @@ final class LoupeView: NSView {
             centerColor = NSColor(srgbRed: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
         }
         label = "\(Int(p.x)), \(Int(p.y))   \(hex ?? "")"
+        detail = selection.map { L("고른 크기 · %@", "\(Int($0.width * shot.scale)) × \(Int($0.height * shot.scale))") }
         needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let side = Self.zoomSide
+        let side = zoomSide
         if let zoomed {
             NSGraphicsContext.current?.imageInterpolation = .none
             NSImage(cgImage: zoomed, size: NSSize(width: side, height: side))
                 .draw(in: CGRect(x: 0, y: 0, width: side, height: side), from: .zero, operation: .copy, fraction: 1,
                       respectFlipped: true, hints: [.interpolation: NSImageInterpolation.none.rawValue])
         }
-        // 가운데 픽셀 표시
-        let cell = side / CGFloat(Self.pixels)
-        let center = CGRect(x: cell * CGFloat(Self.pixels / 2), y: cell * CGFloat(Self.pixels / 2), width: cell, height: cell)
+        // 가운데 십자: 가운데 줄과 칸을 옅게 칠하고, 가운데 픽셀은 테두리로 표시한다.
+        let mid = cell * CGFloat(pixels / 2)
+        let center = CGRect(x: mid, y: mid, width: cell, height: cell)
+        NSColor.white.withAlphaComponent(0.22).setFill()
+        CGRect(x: 0, y: mid, width: center.minX, height: cell).fill(using: .sourceOver)
+        CGRect(x: center.maxX, y: mid, width: side - center.maxX, height: cell).fill(using: .sourceOver)
+        CGRect(x: mid, y: 0, width: cell, height: center.minY).fill(using: .sourceOver)
+        CGRect(x: mid, y: center.maxY, width: cell, height: side - center.maxY).fill(using: .sourceOver)
         NSColor.black.setStroke()
         NSBezierPath(rect: center.insetBy(dx: -1, dy: -1)).stroke()
         NSColor.white.setStroke()
@@ -748,8 +804,12 @@ final class LoupeView: NSView {
             .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium), .foregroundColor: NSColor.white,
         ]
         (label as NSString).draw(at: CGPoint(x: 6, y: side + 3), withAttributes: attributes)
-        let hint: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 9), .foregroundColor: NSColor.white.withAlphaComponent(0.7)]
-        (L("C 색 복사 · F 전체 화면 · 클릭 창 · ? 도움말") as NSString).draw(at: CGPoint(x: 6, y: side + 18), withAttributes: hint)
+        if let detail {
+            (detail as NSString).draw(at: CGPoint(x: 6, y: side + 17), withAttributes: attributes)
+        } else {
+            let hint: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 9), .foregroundColor: NSColor.white.withAlphaComponent(0.7)]
+            (L("C 색 복사 · F 전체 화면 · ? 도움말") as NSString).draw(at: CGPoint(x: 6, y: side + 18), withAttributes: hint)
+        }
     }
 }
 

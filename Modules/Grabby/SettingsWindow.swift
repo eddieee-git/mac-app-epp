@@ -113,6 +113,8 @@ final class AppSettings: ObservableObject {
     @Published var toolbarLayout: ToolbarLayout { didSet { defaults.set(toolbarLayout.rawValue, forKey: "toolbarLayout") } }
     @Published var toolbarAlignment: ToolbarAlignment { didSet { defaults.set(toolbarAlignment.rawValue, forKey: "toolbarAlignment") } }
     @Published var toolbarHint: Bool { didSet { defaults.set(toolbarHint, forKey: "toolbarHint") } }
+    /// 영역을 고를 때 화면 구석에 마우스 주변을 크게 보여 준다.
+    @Published var showLoupe: Bool { didSet { defaults.set(showLoupe, forKey: "showLoupe") } }
 
     /// 팔레트. 항목은 "system:번호"(시스템 색) 또는 "#RRGGBB".
     @Published var paletteEntries: [String] {
@@ -231,6 +233,7 @@ final class AppSettings: ObservableObject {
         toolbarLayout = defaults.string(forKey: "toolbarLayout").flatMap(ToolbarLayout.init) ?? .twoRows
         toolbarAlignment = defaults.string(forKey: "toolbarAlignment").flatMap(ToolbarAlignment.init) ?? .center
         toolbarHint = defaults.object(forKey: "toolbarHint") as? Bool ?? true
+        showLoupe = defaults.object(forKey: "showLoupe") as? Bool ?? true
     }
 }
 
@@ -246,6 +249,7 @@ enum GrabbySettings {
                 L("탭을 삭제하기 전에 확인"), L("보관할 캡처 수"), L("오래된 캡처 지우기"), L("캡처할 때 소리"),
                 L("Esc로 닫아도 탭에 남기기"), L("캡처하면 탭 창 띄우기"), L("다시 켤 때 띄워 둔 캡처 되살리기"),
                 L("QR 코드가 링크면 바로 브라우저로 열기"), L("타이머 캡처 시간"),
+                L("확대경 보이기"),
             ]) { SettingsView(settings: settings, tab: .general) },
             EppSettingsTab("editing", L("편집"), keywords: [
                 L("색과 굵기"), L("기본 선 굵기"), L("캡처 화면"), L("캡처 도구 막대"), L("도구 막대 위치"),
@@ -312,6 +316,10 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle(L("다시 켤 때 띄워 둔 캡처 되살리기"), isOn: $settings.restorePins)
+                Toggle(L("확대경 보이기"), isOn: $settings.showLoupe)
+                Text(L("영역을 고를 때 화면 구석에 마우스 주변을 8배로 크게 보여 줘요. 영역을 고른 뒤 방향키로 옮길 때도 보여요."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Toggle(L("QR 코드가 링크면 바로 브라우저로 열기"), isOn: $settings.openCodeLinks)
                 Picker(L("타이머 캡처 시간"), selection: $settings.timerSeconds) {
                     ForEach(AppSettings.timerOptions, id: \.self) { Text(L("%ld초", $0)).tag($0) }
