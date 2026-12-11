@@ -126,9 +126,10 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - **설정 Form에는 `.scrollContentBackground(.hidden)`**. Form이 그리는 배경은 바탕화면 색이 묻어나 남색으로 보인다(시스템 설정은 회색). `EppSettingsPage`가 기능 탭에 붙여 준다.
 - **긴 글에 `.fixedSize(horizontal: false, vertical: true)`를 GroupBox 안에서 쓰지 않는다.** 폭 없이 재져 한 글자씩 줄이 바뀌고 창 전체가 밀렸다.
 - **SwiftUI `ForEach`에 기능 타입 목록(`[any EppModule.Type]`)을 바로 넣으면 컴파일러가 죽는다.** `ModuleList.infos`(값 목록)를 쓴다.
-- **Swift 6.4(macOS 27.2 SDK, 2026-12-10)**: Command Line Tools에 SwiftUI 매크로 플러그인이 없어 기본 SDK로는 `@State`에서 빌드가 멈춘다.
-  그동안은 `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk ./scripts/test.sh`처럼 26.5 SDK로 빌드한다.
-  빌드 결과 폴더도 `.build/out/Products/…`로 바뀌어 `build-app.sh`가 `--show-bin-path`로 찾는다(예전 경로를 쓰면 묵은 실행 파일이 들어간다).
+- **Swift 6.4(macOS 27.2 SDK, 2026-12-10)**: 27.2 SDK에서 SwiftUI `@State`가 매크로(SwiftUIMacros)가 됐는데 이 플러그인은 Xcode에만 있다.
+  그래서 스크립트가 `scripts/sdk-env.sh`를 읽어 `@State` 매크로가 없는 SDK 중 가장 새것(지금 26.5)을 스스로 고른다(SDKROOT를 주면 그대로).
+  `swift build`를 손으로 돌릴 때는 `source scripts/sdk-env.sh`부터. 타이머 시험의 TestingMacros는 CLT `usr/lib/swift/host/plugins/testing`에 있어
+  test.sh가 `-plugin-path`로 알려 준다. 빌드 결과 폴더는 `.build/out/Products/…`(`build-app.sh`는 `--show-bin-path`로 찾는다).
 - 시험용 UserDefaults는 `UserDefaults(suiteName: UserDefaults.testSuiteName("<이름>"))`, 끝나면 `UserDefaults.removeTestSuite(이름)`.
   이름만 주면 ~/Library/Preferences에 빈 plist가 시험마다 쌓인다(값을 지워도 남는다). 임시 폴더 경로를 이름으로 쓰면 거기에 생긴다.
 - 기능의 `@AppStorage` 키는 본체 UserDefaults에 저장되므로 `<id>.` 접두어를 붙인다(예: `keepy.settingsTab`).
@@ -320,8 +321,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - [x] 0.1.10 릴리스(2026-12-07): 스티커를 다른 모니터로 끌 때 어긋나던 것 고침. dmg·.sig SHA-256이 GitHub 릴리스와 같음, 인증서 서명 확인함.
 - [x] 0.1.11 릴리스(2026-12-08): macOS 27 메뉴바 숨기기(MenuBarClientCore). dmg·.sig SHA-256이 GitHub 릴리스와 같음, 인증서 서명 확인함.
 - [x] 0.1.12 릴리스(2026-12-11): 클립보드 여러 개 붙여 넣기. 26.5 SDK로 냄. dmg·.sig SHA-256이 GitHub 릴리스와 같음, 인증서 서명 확인함.
-- [ ] 타이머 단위 시험(`swift test`)이 Swift 6.4에서 빌드되지 않는다(`TestingMacros` 플러그인을 못 찾음, 26.5 SDK여도). test.sh는 `|| true`라 멈추지 않으니
-  릴리스 때 「Test run with … passed」 줄이 있는지 직접 본다. 0.1.12는 자체 점검만 통과하고 이 시험은 못 돌렸다.
+- [x] Swift 6.4 빌드·시험(2026-12-11): 스크립트가 SDK를 스스로 고르고, 타이머 단위 시험이 다시 돈다(48개 통과). test.sh는 시험이 실패하면 멈춘다.
 - [x] 캡처: 영역 캡처(끌기)·띄운 캡처·그리기 (2026-12-06 확인함: ⇧⌘1 → 끌어서 영역 → 그 자리 도구 막대 → 완료로 보관함 탭,
   띄운 캡처 끌어 옮기기, 네모 그리기·눌러서 고르기(손잡이 8개)·옮기기·손잡이로 크기 바꾸기. 그 전에: 전체 화면 캡처, EPPENC1 암호화 저장, Finder 사본, 삭제 확인)
   시험 방법: 뒤에서 조작하는 도구로는 끌기가 안 돼서 CGEvent로 마우스를 보냈다. 앱이 앞으로 오는 사이 보낸 신호는 사라지니 먼저 activate.

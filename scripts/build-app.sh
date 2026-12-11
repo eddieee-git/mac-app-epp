@@ -9,6 +9,7 @@
 # 아직 배포용 dmg와 업데이트 서명은 만들지 않는다(README의 "남은 일" 참고).
 set -e
 cd "$(dirname "$0")/.."
+source scripts/sdk-env.sh   # Command Line Tools만으로 빌드되는 SDK 고르기
 
 config=release
 name=Epp
