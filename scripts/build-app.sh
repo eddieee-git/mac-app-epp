@@ -19,11 +19,13 @@ if [[ -n "$EPP_DEBUG" ]]; then
     bundle_id=com.eddieee.Epp.dev
 fi
 swift build -c $config --arch arm64
+# 빌드 결과 폴더는 Swift 버전마다 다르다(6.4부터 .build/out/Products/…). Swift에게 물어서 쓴다.
+bin=$(swift build -c $config --arch arm64 --show-bin-path)
 
 app="build/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp .build/arm64-apple-macosx/$config/Epp "$app/Contents/MacOS/Epp"
+cp "$bin/Epp" "$app/Contents/MacOS/Epp"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 

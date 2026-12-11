@@ -19,10 +19,12 @@ public final class KeepyModule: EppModule {
     private lazy var monitor = ClipboardMonitor(settings: settings) { [weak self] content, app in
         self?.store.add(content, source: app)
     }
-    private lazy var panel = PanelController(store: store, panelPosition: { [settings] in settings.panelPosition }) { [weak self] item, plainText in
-        self?.paste(item, plainText: plainText)
+    private lazy var panel = PanelController(store: store, panelPosition: { [settings] in settings.panelPosition }) { [weak self] items, plainText in
+        self?.paste(items, plainText: plainText)
     }
     private var hotKey: HotKey?
+    /// 여러 개를 차례로 붙여 넣는 중이면 그 번호. 바뀌면(새로 붙여 넣기·끄기) 남은 차례를 멈춘다.
+    private var batchID = 0
     /// 오래된 기록을 지우려고 한 시간마다 본다.
     private var trimTimer: Timer?
     private var cancellables = Set<AnyCancellable>()
@@ -65,6 +67,7 @@ public final class KeepyModule: EppModule {
         trimTimer?.invalidate()
         trimTimer = nil
         hotKey = nil
+        batchID += 1
         monitor.stop()
         panel.hide()
         store.commitDeletion()
@@ -122,8 +125,58 @@ public final class KeepyModule: EppModule {
         DispatchQueue.main.async { self.panel.show() }
     }
 
+    /// 기록 창에서 고른 것(하나 또는 여러 개)을 붙여 넣는다.
+    func paste(_ items: [ClipItem], plainText: Bool) {
+        guard items.count > 1 else {
+            if let item = items.first { paste(item, plainText: plainText) }
+            return
+        }
+        let fromPanel = panel.isVisible
+        panel.hide()
+        batchID += 1
+        for item in items.reversed() { store.markUsed(item.id) } // 처음 고른 것이 맨 위로
+        if !settings.hasPasted { settings.hasPasted = true }
+        let steps = PasteBatch.steps(items)
+        let center = fromPanel ? panel.lastCenter : NSEvent.mouseLocation
+
+        // 붙여 넣지 않을 때는 모두 한 클립보드에 함께 올린다(이미지 여러 장을 받는 앱도 있다).
+        guard settings.pasteAutomatically, Paster.isTrusted else {
+            Paster.write(steps, store: store, plainText: plainText)
+            monitor.syncChangeCount()
+            EppToast.show(L("%ld개 복사했어요", items.count), symbol: "checkmark.circle.fill", place: .center(center), duration: 1.2)
+            if settings.pasteAutomatically { context.showGettingStarted() }
+            return
+        }
+        // 대부분의 앱은 클립보드의 첫 항목만 붙여 넣으므로 하나씩 올리고 ⌘V를 보낸다.
+        let target = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        EppLog.write("클립보드", "여러 개 붙여 넣기: \(items.map(\.kind.rawValue)) → \(steps.count)번")
+        pasteStep(steps, at: 0, plainText: plainText, batch: batchID, target: target)
+    }
+
+    /// 앞 차례의 ⌘V를 앱이 읽을 시간을 두고 다음 것을 올린다. 앞 앱이 바뀌면 멈춘다.
+    private func pasteStep(_ steps: [PasteBatch.Step], at index: Int, plainText: Bool, batch: Int, target: pid_t?) {
+        guard batch == batchID, steps.indices.contains(index) else { return }
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == target else {
+            EppLog.write("클립보드", "앞 앱이 바뀌어 \(index + 1)번째부터 멈춤")
+            return
+        }
+        Paster.write([steps[index]], store: store, plainText: plainText)
+        monitor.syncChangeCount()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            guard let self, batch == self.batchID else { return }
+            Paster.sendPasteKeystroke()
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.batchGap) { [weak self] in
+                self?.pasteStep(steps, at: index + 1, plainText: plainText, batch: batch, target: target)
+            }
+        }
+    }
+
+    /// 여러 개를 붙여 넣을 때 ⌘V 사이 간격(초). 큰 이미지는 받는 앱이 읽는 데 시간이 걸린다.
+    static let batchGap: TimeInterval = 0.35
+
     /// 항목을 클립보드에 올리고, 설정에 따라 앞에 있던 앱에 ⌘V를 보낸다.
     func paste(_ item: ClipItem, plainText: Bool) {
+        batchID += 1
         let fromPanel = panel.isVisible
         panel.hide()
         Paster.write(item, store: store, plainText: plainText)

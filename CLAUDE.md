@@ -126,6 +126,9 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - **설정 Form에는 `.scrollContentBackground(.hidden)`**. Form이 그리는 배경은 바탕화면 색이 묻어나 남색으로 보인다(시스템 설정은 회색). `EppSettingsPage`가 기능 탭에 붙여 준다.
 - **긴 글에 `.fixedSize(horizontal: false, vertical: true)`를 GroupBox 안에서 쓰지 않는다.** 폭 없이 재져 한 글자씩 줄이 바뀌고 창 전체가 밀렸다.
 - **SwiftUI `ForEach`에 기능 타입 목록(`[any EppModule.Type]`)을 바로 넣으면 컴파일러가 죽는다.** `ModuleList.infos`(값 목록)를 쓴다.
+- **Swift 6.4(macOS 27.2 SDK, 2026-12-10)**: Command Line Tools에 SwiftUI 매크로 플러그인이 없어 기본 SDK로는 `@State`에서 빌드가 멈춘다.
+  그동안은 `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk ./scripts/test.sh`처럼 26.5 SDK로 빌드한다.
+  빌드 결과 폴더도 `.build/out/Products/…`로 바뀌어 `build-app.sh`가 `--show-bin-path`로 찾는다(예전 경로를 쓰면 묵은 실행 파일이 들어간다).
 - 시험용 UserDefaults는 `UserDefaults(suiteName: UserDefaults.testSuiteName("<이름>"))`, 끝나면 `UserDefaults.removeTestSuite(이름)`.
   이름만 주면 ~/Library/Preferences에 빈 plist가 시험마다 쌓인다(값을 지워도 남는다). 임시 폴더 경로를 이름으로 쓰면 거기에 생긴다.
 - 기능의 `@AppStorage` 키는 본체 UserDefaults에 저장되므로 `<id>.` 접두어를 붙인다(예: `keepy.settingsTab`).
@@ -141,6 +144,10 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 시작 안내 창(WelcomeWindow)을 지우고 설정 맨 위 시작하기 상자로 바꿨다. 권한 없이 붙여 넣으면 `context.showGettingStarted()`.
 - 단축키 겹침 경고에 단독 Keepy 앱(`com.eddieee.Keepy`)도 넣었다.
 - 기록(history.json, blobs/)은 `EppCrypto(account: "keepy-history")`로 암호화. 고정하지 않은 기록은 `historyMaxAgeDays`(기본 30일)가 지나면 지운다(시작할 때·한 시간마다).
+- **여러 개 붙여 넣기**(2026-12-10): 기록 창에서 ⌘클릭(넣고 빼기)·⇧클릭(이어서)·⇧↑↓로 고르고 ↩(또는 아래 「N개 붙여 넣기」 버튼).
+  고른 게 있으면 그냥 눌러도 넣고 빼기만 한다(하나도 없으면 예전처럼 바로 붙여 넣기). 고른 차례(줄 오른쪽 번호)대로 붙여 넣는다. esc는 고르기 먼저 취소.
+  `PasteBatch.steps`: 이미지·파일은 하나씩, 이어서 고른 글은 줄바꿈으로 이어 한 번에(Return을 보내지 않는다 — 채팅 앱에서 보내짐).
+  하나 올리고 ⌘V → `batchGap`(0.35초) 뒤 다음. 앞 앱이 바뀌면 멈춘다. 복사만 할 때(설정·권한 없음)는 모두 한 클립보드에 함께 올린다.
 
 ## Peeky (Modules/Peeky)
 

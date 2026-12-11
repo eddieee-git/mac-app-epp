@@ -23,6 +23,7 @@ enum SelfTest {
         store()
         storeAgeAndMigration()
         settings()
+        multiPick()
 
         return failures == 0
     }
@@ -159,6 +160,58 @@ enum SelfTest {
         expect(store.items.map(\.text) == ["new"], "7일 지난 기록은 지움(고정은 남김)")
         store.trim(now: Date().addingTimeInterval(8 * 86_400))
         expect(store.items.isEmpty, "시간이 지나면 지움")
+    }
+
+    private static func multiPick() {
+        print("여러 개 고르기")
+        func item(_ kind: ClipItem.Kind, _ text: String) -> ClipItem {
+            ClipItem(id: UUID(), kind: kind, text: text, rtfFile: nil, imageFile: kind == .image ? "x.png" : nil,
+                     filePaths: kind == .file ? [text] : [], detail: nil, sourceBundleID: nil, sourceAppName: nil,
+                     createdAt: Date(), lastUsedAt: Date(), pinned: false, contentHash: text)
+        }
+        let a = item(.text, "가\n"), b = item(.text, "나"), img1 = item(.image, ""), img2 = item(.image, "")
+        let c = item(.text, "다"), file = item(.file, "/tmp/f")
+        expect(PasteBatch.steps([img1, img2]) == [.item(img1), .item(img2)], "이미지는 하나씩")
+        expect(PasteBatch.steps([a, b, img1, c, file]) == [.text("가\n나"), .item(img1), .item(c), .item(file)],
+               "이어진 글은 줄바꿈으로 하나로, 혼자인 글은 그대로(서식 유지)")
+        expect(PasteBatch.steps([b]) == [.item(b)] && PasteBatch.steps([]).isEmpty, "하나·없음")
+
+        let ids = (0..<5).map { _ in UUID() }
+        expect(PanelViewModel.toggled([ids[1]], ids[3]) == [ids[1], ids[3]], "⌘클릭은 고른 차례 끝에 더함")
+        expect(PanelViewModel.toggled([ids[1], ids[3]], ids[1]) == [ids[3]], "다시 ⌘클릭하면 뺌")
+        expect(PanelViewModel.addingRange([ids[2]], ids: ids, from: 0, to: 3) == [ids[2], ids[0], ids[1], ids[3]],
+               "⇧클릭은 빠진 것만 위에서 아래로 더함")
+        expect(PanelViewModel.addingRange([], ids: ids, from: 3, to: 1) == [ids[3], ids[2], ids[1]], "위로 이어 고르면 아래부터")
+        expect(PanelViewModel.addingRange([ids[0]], ids: ids, from: 0, to: 9) == [ids[0]], "범위 밖이면 그대로")
+
+        let suite = UserDefaults.testSuiteName("keepy-selftest-multi")
+        defer { UserDefaults.removeTestSuite(suite) }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepy-selftest-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = HistoryStore(directory: dir, limit: { 10 }, maxAgeDays: { 0 }, crypto: EppCrypto(testKey: SymmetricKey(size: .bits256)))
+        let png = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2, bitsPerSample: 8, samplesPerPixel: 4,
+                                   hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            .representation(using: .png, properties: [:])!
+        for i in 0..<2 {
+            store.add(CapturedContent(kind: .image, pngData: png, detail: "2×2", hash: "img\(i)"), sourceBundleID: nil, sourceAppName: nil)
+        }
+        let pb = NSPasteboard.withUniqueName()
+        defer { pb.releaseGlobally() }
+        Paster.write(PasteBatch.steps(store.items + [b]), store: store, plainText: false, to: pb)
+        let entries = pb.pasteboardItems ?? []
+        expect(entries.count == 3 && entries.prefix(2).allSatisfy { $0.data(forType: .png) == png }
+               && entries[2].string(forType: .string) == "나", "복사만 할 때는 여러 개를 한 클립보드에 함께")
+        Paster.write(store.items[1], store: store, plainText: false, to: pb)
+        expect(pb.pasteboardItems?.count == 1 && pb.data(forType: .png) == png, "하나 붙여 넣기는 예전처럼 하나만")
+
+        let vm = PanelViewModel(store: store)
+        vm.toggleMark(at: 1)
+        vm.extendMark(by: -1)
+        expect(vm.markedItems.map(\.id) == [store.items[1].id, store.items[0].id], "⇧↑로 이어 고름")
+        vm.delete(store.items[0])
+        expect(vm.marked.count == 1, "지운 항목은 고르기에서도 뺌")
+        vm.prepareForShow()
+        expect(vm.marked.isEmpty, "창을 다시 열면 고르기 없음")
     }
 
     private static func settings() {

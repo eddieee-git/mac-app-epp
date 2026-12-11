@@ -14,13 +14,14 @@ final class KeyablePanel: NSPanel {
 final class PanelController: NSObject, NSWindowDelegate {
     let viewModel: PanelViewModel
     private let panel: KeyablePanel
-    private let onPick: (ClipItem, Bool) -> Void
+    /// 고른 항목들(하나 또는 여러 개)과 서식 없이 여부
+    private let onPick: ([ClipItem], Bool) -> Void
     private var keyMonitor: Any?
 
     /// 기록 창을 띄울 자리(설정)
     private let panelPosition: () -> PanelPosition
 
-    init(store: HistoryStore, panelPosition: @escaping () -> PanelPosition, onPick: @escaping (ClipItem, Bool) -> Void) {
+    init(store: HistoryStore, panelPosition: @escaping () -> PanelPosition, onPick: @escaping ([ClipItem], Bool) -> Void) {
         self.onPick = onPick
         self.panelPosition = panelPosition
         viewModel = PanelViewModel(store: store)
@@ -51,8 +52,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         effect.blendingMode = .behindWindow
         effect.state = .active
 
-        let host = NSHostingView(rootView: HistoryView(vm: viewModel) { [weak self] item, plain in
-            self?.onPick(item, plain)
+        let host = NSHostingView(rootView: HistoryView(vm: viewModel) { [weak self] items, plain in
+            self?.onPick(items, plain)
         })
         host.sizingOptions = []
         host.translatesAutoresizingMaskIntoConstraints = false
@@ -132,8 +133,18 @@ final class PanelController: NSObject, NSWindowDelegate {
 
         switch Int(event.keyCode) {
         case kVK_Escape:
-            if viewModel.query.isEmpty { hide() } else { viewModel.query = "" }
+            if !viewModel.marked.isEmpty {
+                viewModel.clearMarks()
+            } else if viewModel.query.isEmpty {
+                hide()
+            } else {
+                viewModel.query = ""
+            }
             return true
+        case kVK_DownArrow where flags.contains(.shift):
+            viewModel.extendMark(by: 1); return true
+        case kVK_UpArrow where flags.contains(.shift):
+            viewModel.extendMark(by: -1); return true
         case kVK_DownArrow:
             viewModel.move(by: 1); return true
         case kVK_UpArrow:
@@ -143,7 +154,12 @@ final class PanelController: NSObject, NSWindowDelegate {
         case kVK_PageUp:
             viewModel.move(by: -8); return true
         case kVK_Return, kVK_ANSI_KeypadEnter:
-            if let item = viewModel.selectedItem { onPick(item, flags.contains(.option)) }
+            let marked = viewModel.markedItems
+            if !marked.isEmpty {
+                onPick(marked, flags.contains(.option))
+            } else if let item = viewModel.selectedItem {
+                onPick([item], flags.contains(.option))
+            }
             return true
         case kVK_Delete where flags.contains(.command):
             viewModel.deleteSelected(); return true
@@ -157,7 +173,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         if let number = Int(key), (1...9).contains(number) {
             let items = viewModel.visibleItems
             if items.indices.contains(number - 1) {
-                onPick(items[number - 1], flags.contains(.option))
+                onPick([items[number - 1]], flags.contains(.option))
             }
             return true
         }

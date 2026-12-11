@@ -15,7 +15,7 @@ enum KeepySettings {
                 L("이 앱에서 복사한 내용은 기록하지 않아요"), L("실행 중인 앱에서 더하기"),
             ]) { IgnoredAppsTab(settings: settings) },
             EppSettingsTab("shortcuts", L("단축키"), keywords: [
-                L("클립보드 기록 열기"), L("전역 단축키"), L("기록 창 안에서"),
+                L("클립보드 기록 열기"), L("전역 단축키"), L("기록 창 안에서"), L("여러 개 고르기 / 빼기"),
             ]) { ShortcutsTab(settings: settings) },
         ]
     }
@@ -144,13 +144,16 @@ private struct ShortcutsTab: View {
 
     private let panelKeys: [(String, String)] = [
         ("↑ ↓", L("항목 고르기")),
-        ("↩", L("붙여 넣기")),
+        ("↩", L("붙여 넣기 (여러 개 골랐으면 고른 차례로)")),
         ("⌥↩", L("서식 없이 붙여 넣기")),
         ("⌘1~9", L("그 번호 항목 바로 붙여 넣기")),
+        ("⌘클릭", L("여러 개 고르기 / 빼기")),
+        ("⇧클릭", L("여기까지 이어서 고르기")),
+        ("⇧↑ ⇧↓", L("고르며 위아래로")),
         ("⌘P", L("고정 / 고정 풀기")),
         ("⌘⌫", L("삭제")),
         ("⌘Z", L("삭제 되돌리기")),
-        ("esc", L("검색어 지우기 / 닫기")),
+        ("esc", L("고르기 취소 / 검색어 지우기 / 닫기")),
     ]
 
     var body: some View {

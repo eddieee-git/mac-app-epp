@@ -5,7 +5,7 @@ struct HistoryView: View {
     static let size = CGSize(width: 460, height: 540)
 
     @ObservedObject var vm: PanelViewModel
-    let onPick: (ClipItem, Bool) -> Void
+    let onPick: ([ClipItem], Bool) -> Void
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -69,16 +69,16 @@ struct HistoryView: View {
                 LazyVStack(spacing: 2) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         ClipRow(item: item, index: index,
-                                isSelected: index == vm.selection, store: vm.store)
+                                isSelected: index == vm.selection, markNumber: vm.markNumber(item), store: vm.store)
                             .id(item.id)
                             .contentShape(Rectangle())
-                            .onTapGesture {
-                                vm.selection = index
-                                onPick(item, NSEvent.modifierFlags.contains(.option))
-                            }
+                            .onTapGesture { tap(item, at: index) }
                             .contextMenu {
-                                Button(vm.copyOnly ? L("복사") : L("붙여 넣기")) { onPick(item, false) }
-                                Button(vm.copyOnly ? L("서식 없이 복사") : L("서식 없이 붙여 넣기")) { onPick(item, true) }
+                                Button(vm.copyOnly ? L("복사") : L("붙여 넣기")) { onPick([item], false) }
+                                Button(vm.copyOnly ? L("서식 없이 복사") : L("서식 없이 붙여 넣기")) { onPick([item], true) }
+                                Button(vm.markNumber(item) == nil ? L("여러 개 고르기에 넣기") : L("고르기에서 빼기")) {
+                                    vm.toggleMark(at: index)
+                                }
                                 Divider()
                                 if item.kind == .text, let makeSticky = vm.makeSticky {
                                     Button(L("스티커로 만들기")) { _ = makeSticky(item) }
@@ -97,15 +97,41 @@ struct HistoryView: View {
         }
     }
 
+    /// 누르기: ⌘ = 고르기 넣고 빼기, ⇧ = 이어서 고르기. 고른 게 있으면 그냥 눌러도 넣고 뺀다
+    /// (실수로 하나만 붙여 넣어 고른 것을 잃지 않게). 없으면 예전처럼 바로 붙여 넣는다.
+    private func tap(_ item: ClipItem, at index: Int) {
+        let flags = NSEvent.modifierFlags
+        if flags.contains(.shift) {
+            vm.markRange(to: index)
+        } else if flags.contains(.command) || !vm.marked.isEmpty {
+            vm.toggleMark(at: index)
+        } else {
+            vm.selection = index
+            onPick([item], flags.contains(.option))
+        }
+    }
+
     private func footer(count: Int) -> some View {
         HStack(spacing: 12) {
             if let notice = vm.notice {
                 Text(notice).foregroundStyle(.secondary)
+            } else if !vm.marked.isEmpty {
+                let picked = vm.markedItems
+                Button {
+                    onPick(picked, NSEvent.modifierFlags.contains(.option))
+                } label: {
+                    Text(vm.copyOnly ? L("%ld개 복사", picked.count) : L("%ld개 붙여 넣기", picked.count))
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                hint("⌥↩", L("서식 없이"))
+                hint("esc", L("고르기 취소"))
             } else {
                 hint("↩", vm.copyOnly ? L("복사") : L("붙여 넣기"))
                 hint("⌥↩", L("서식 없이"))
                 hint("⌘P", L("고정"))
                 hint("⌘⌫", L("삭제"))
+                hint("⌘", L("클릭 여러 개"))
             }
             Spacer()
             Text(L("%ld개", count))
@@ -129,6 +155,8 @@ struct ClipRow: View {
     let item: ClipItem
     let index: Int
     let isSelected: Bool
+    /// 여러 개 고르기에서 몇 번째인지(고르지 않았으면 nil)
+    let markNumber: Int?
     let store: HistoryStore
 
     private static let relative: RelativeDateTimeFormatter = {
@@ -169,7 +197,14 @@ struct ClipRow: View {
                     .help(L("고정"))
                     .accessibilityLabel(L("고정"))
             }
-            if index < 9 {
+            if let markNumber {
+                Text("\(markNumber)")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(minWidth: 18, minHeight: 18)
+                    .background(Circle().fill(Color.accentColor))
+                    .accessibilityLabel(L("%ld번째로 고름", markNumber))
+            } else if index < 9 {
                 Text("⌘\(index + 1)")
                     .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(.tertiary)
@@ -180,6 +215,10 @@ struct ClipRow: View {
         .background(
             RoundedRectangle(cornerRadius: 7)
                 .fill(isSelected ? Color.accentColor.opacity(0.22) : .clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(Color.accentColor.opacity(markNumber == nil ? 0 : 0.8), lineWidth: 1.5)
         )
         .help(item.tooltip)
     }

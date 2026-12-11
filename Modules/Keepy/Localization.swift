@@ -90,7 +90,20 @@ enum Localization {
         ("그 번호 항목 바로 붙여 넣기", "Paste that item right away"),
         ("고정 / 고정 풀기", "Pin / Unpin"),
         ("삭제 되돌리기", "Undo delete"),
-        ("검색어 지우기 / 닫기", "Clear search / Close"),
+        // 여러 개 고르기
+        ("여러 개 고르기에 넣기", "Add to Selection"),
+        ("고르기에서 빼기", "Remove from Selection"),
+        ("%ld개 붙여 넣기", "Paste %ld"),
+        ("%ld개 복사", "Copy %ld"),
+        ("%ld개 복사했어요", "Copied %ld items"),
+        ("고르기 취소", "Clear selection"),
+        ("클릭 여러 개", "Click to pick many"),
+        ("%ld번째로 고름", "Picked #%ld"),
+        ("여러 개 고르기 / 빼기", "Pick several / Unpick"),
+        ("여기까지 이어서 고르기", "Pick everything up to here"),
+        ("고르며 위아래로", "Pick while moving up/down"),
+        ("붙여 넣기 (여러 개 골랐으면 고른 차례로)", "Paste (picked items in the order picked)"),
+        ("고르기 취소 / 검색어 지우기 / 닫기", "Clear selection / Clear search / Close"),
     ]
 }
 
