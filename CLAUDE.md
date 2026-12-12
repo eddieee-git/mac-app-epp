@@ -249,7 +249,7 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 종류: `scrollWheelEventIsContinuous == 0`이면 마우스 휠, 아니면 트랙패드·매직 마우스(매끄러운 마우스·Logi Options+ 휠도 여기로 갈 수 있다).
 - `ScrollRewriter.rewrite`(순수 함수, 점검 있음): 원하는 방향(Mac식/Windows식)이 macOS 설정(`com.apple.swipescrolldirection`, 없으면 켬)과 다르면 line·fixed·point 값을 모두 뒤집는다.
   휠 줄 수(0 = macOS 그대로, 1~10)를 정하면 한 칸을 그 줄 수로 고정한다(1줄 = 10점, macOS가 줄 단위 신호를 만들 때 쓰는 값).
-- 기본: 휠 Windows식 · macOS 그대로, 트랙패드 Mac식. 메뉴 "스크롤 ▸"에 둘의 Windows식 켬/끔.
+- 기본: 휠 Windows식 · macOS 그대로, 트랙패드 Mac식. 메뉴 "스크롤 ▸"에 둘의 Windows식 켬/끔과 「휠 한 칸에 ▸」(macOS 그대로·1~10줄, 설정과 같은 값).
 - 시험: 실제 휠 없이 다른 프로세스에서 줄·픽셀 스크롤을 보내고 듣기만 하는 탭(`.cgAnnotatedSessionEventTap`)으로 바뀐 값을 본다. `epp://scroll/settings`(또는 `-debugURL`)로 설정을 연다.
 
 ## Snap (Modules/Snap) = 창 정리

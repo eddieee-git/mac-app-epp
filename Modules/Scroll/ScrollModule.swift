@@ -91,6 +91,19 @@ public final class ScrollModule: NSObject, EppModule {
         wheel.target = self
         wheel.state = settings.wheelStyle == .windows ? .on : .off
         menu.addItem(wheel)
+        // 휠 한 칸에 움직일 줄 수(설정 일반과 같은 값).
+        let lines = NSMenuItem(title: L("휠 한 칸에"), action: nil, keyEquivalent: "")
+        let choices = NSMenu()
+        for n in ScrollSettings.lineChoices {
+            let item = NSMenuItem(title: n == 0 ? L("macOS 그대로") : L("%ld줄", n), action: #selector(chooseLines(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = n
+            item.state = settings.wheelLines == n ? .on : .off
+            choices.addItem(item)
+            if n == 0 { choices.addItem(.separator()) }
+        }
+        lines.submenu = choices
+        menu.addItem(lines)
         let smooth = NSMenuItem(title: L("트랙패드를 Windows식으로"), action: #selector(toggleSmooth), keyEquivalent: "")
         smooth.target = self
         smooth.state = settings.smoothStyle == .windows ? .on : .off
@@ -98,6 +111,7 @@ public final class ScrollModule: NSObject, EppModule {
     }
 
     @objc private func toggleWheel() { settings.wheelStyle = settings.wheelStyle == .windows ? .mac : .windows }
+    @objc private func chooseLines(_ sender: NSMenuItem) { settings.wheelLines = sender.tag }
     @objc private func toggleSmooth() { settings.smoothStyle = settings.smoothStyle == .windows ? .mac : .windows }
     @objc private func openPermissions() { context.openPermissions() }
 
