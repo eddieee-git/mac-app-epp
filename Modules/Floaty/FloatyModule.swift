@@ -469,9 +469,9 @@ public final class FloatyModule: NSObject, EppModule, NSMenuDelegate {
 
     private func reveal(_ id: UUID) {
         guard let controller = controller(id) else { return }
+        unhideKeepingOthersBack()
         controller.show()
         controller.note.isCollapsed = false
-        NSApp.activate(ignoringOtherApps: true)
         controller.panel.makeKeyAndOrderFront(nil)
     }
 
@@ -545,6 +545,7 @@ public final class FloatyModule: NSObject, EppModule, NSMenuDelegate {
             controller.hide()
             DispatchQueue.main.async { self.ignoresFocusHandover = false }
         } else {
+            unhideKeepingOthersBack()
             controller.show()
             controller.panel.makeKeyAndOrderFront(nil)
         }
@@ -630,8 +631,8 @@ public final class FloatyModule: NSObject, EppModule, NSMenuDelegate {
     private func present(_ note: Note, body: NSAttributedString? = nil) {
         store.upsert(note)
         if let body { store.saveBody(body, id: note.id) }
+        unhideKeepingOthersBack()
         open(note)
-        NSApp.activate(ignoringOtherApps: true)
         controllers[note.id]?.panel.makeKeyAndOrderFront(nil)
     }
 
@@ -738,6 +739,24 @@ public final class FloatyModule: NSObject, EppModule, NSMenuDelegate {
     }
 
 
+    /// 스티커를 띄우기 전에 부른다. Epp를 앞으로 가져오면(activate) 캡처 보관함 같은 다른 Epp 창까지 따라 나오므로
+    /// 스티커 창만 올린다(누르면 바로 쓸 수 있는 패널이라 activate가 없어도 입력된다).
+    /// ⌘H로 Epp를 숨긴 상태면 macOS가 창을 모두 되돌리므로, 스티커가 아닌 창은 맨 뒤로 보낸다.
+    private func unhideKeepingOthersBack() {
+        guard NSApp.isHidden else { return }
+        // 창은 숨김이 풀린 뒤에야 돌아온다. 그때 한 번만 뒤로 보낸다.
+        nonisolated(unsafe) var token: NSObjectProtocol?
+        token = NotificationCenter.default.addObserver(forName: NSApplication.didUnhideNotification, object: nil, queue: nil) { _ in
+            token.map(NotificationCenter.default.removeObserver)
+            token = nil
+            MainActor.assumeIsolated {
+                NSApp.windows.filter { !($0 is StickyPanel) && $0.styleMask.contains(.titled) && $0.isVisible }
+                    .forEach { $0.orderBack(nil) }
+            }
+        }
+        NSApp.unhideWithoutActivation()
+    }
+
     /// 하나라도 보이면 전부 숨기고(개별 숨김 상태는 유지), 모두 안 보이면 전부 다시 띄운다.
     @objc private func toggleAll() {
         if !settings.hasToggledAll { settings.hasToggledAll = true }
@@ -746,8 +765,8 @@ public final class FloatyModule: NSObject, EppModule, NSMenuDelegate {
         if anyVisible {
             controllers.values.filter { $0.panel.isVisible }.forEach { $0.hideWithAll() }
         } else {
+            unhideKeepingOthersBack()
             controllers.values.forEach { $0.show() }
-            NSApp.activate(ignoringOtherApps: true)
         }
     }
 
@@ -804,7 +823,6 @@ public final class FloatyModule: NSObject, EppModule, NSMenuDelegate {
         case .makeSticky(let text):
             SoundEffect.newNote.play()
             present(makeNote(), body: NSAttributedString(string: text, attributes: FormattingTextView.defaultAttributes))
-            NSApp.activate(ignoringOtherApps: true)
             return true
         default:
             return false

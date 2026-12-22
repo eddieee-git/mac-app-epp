@@ -186,6 +186,8 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - 저장하지 못한 스티커가 있으면 `shouldQuit()`이 끄기 전에 묻는다.
 - 제목 끌기는 `performDrag` 대신 직접 옮긴다(`TitleDragArea.trackDrag`, 자리 계산 `StickyDrag`). `performDrag`는 다른 모니터로 넘어가고
   돌아올 때 마우스와 스티커가 어긋났다(사용자 보고 2026-12-07). 화면 전체 좌표로 잡은 거리를 지키고, 마우스가 있는 화면의 메뉴바 위로만 못 가게 막는다.
+- 스티커를 띄울 때(모두 보이기 ⌃⌘H, 새로 만들기, 열기)는 `NSApp.activate`를 부르지 않는다. 부르면 캡처 보관함 같은 다른 Epp 창도 앞으로 나온다
+  (사용자 요청 2026-12-22). ⌘H로 Epp를 숨긴 상태면 `unhideKeepingOthersBack`이 다른 창을 맨 뒤로 보낸다. 묻는 창(지우기 확인 등)은 그대로 activate.
 - 잠근 스티커는 `EppCrypto(account: "floaty-locked-notes")`로 암호화. 예전 방식("FLTYENC1", 키체인 `com.eddieee.Floaty`)은 읽기만 하고 다음 저장 때 바뀐다.
 
 ## Clocky (Modules/Clocky) = 타이머
