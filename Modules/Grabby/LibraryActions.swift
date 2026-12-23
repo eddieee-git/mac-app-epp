@@ -29,6 +29,15 @@ extension LibraryWindowController {
         }
     }
 
+    /// 고르지 않은 탭도 저장한다(탭 오른쪽 클릭). 그린 표시는 합치고, 부분 선택과 상관없이 이미지 전체를 저장한다.
+    func save(_ id: UUID) {
+        saveEdits()
+        guard let item = store.items.first(where: { $0.id == id }), let image = store.image(for: item) else { NSSound.beep(); return }
+        ImageSaver.save(image, scale: item.scale, date: item.date) { [weak self] in
+            self?.window?.makeKeyAndOrderFront(nil)
+        }
+    }
+
     /// 화면 가운데쯤에 실제 크기로 띄운다.
     func pinCurrent() {
         guard let item = selectedItem, let image = currentImage(), let screen = window?.screen ?? NSScreen.main else { return }

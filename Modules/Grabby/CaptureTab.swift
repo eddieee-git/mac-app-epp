@@ -18,6 +18,9 @@ final class CaptureTab: NSView, NSDraggingSource {
     var onCloseAll: (() -> Void)?
     var onCloseOthers: (() -> Void)?
     var onDoubleClick: (() -> Void)?
+    /// 오른쪽 클릭 메뉴: 이 캡처만 저장, 보관함 모두 저장.
+    var onSave: (() -> Void)?
+    var onSaveAll: (() -> Void)?
 
     var thumbnail: NSImage? {
         get { imageView.image }
@@ -106,7 +109,7 @@ final class CaptureTab: NSView, NSDraggingSource {
         if NSEvent.modifierFlags.contains(.option), let onCloseAll { onCloseAll() } else { onClose?() }
     }
 
-    /// 오른쪽 클릭(또는 ⌃클릭) 메뉴: 이 탭 닫기, 다른 탭 모두 닫기, 모두 닫기.
+    /// 오른쪽 클릭(또는 ⌃클릭) 메뉴: 이 캡처 저장, 모두 저장, 이 탭 닫기, 다른 탭 모두 닫기, 모두 닫기.
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
         func add(_ title: String, _ symbol: String, _ action: Selector) {
@@ -115,12 +118,17 @@ final class CaptureTab: NSView, NSDraggingSource {
             item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             menu.addItem(item)
         }
+        add(L("이 캡처 저장…"), "square.and.arrow.down", #selector(saveFromMenu))
+        add(L("모두 저장…"), "square.and.arrow.down.on.square", #selector(saveAllFromMenu))
+        menu.addItem(.separator())
         add(L("탭 닫기"), "xmark", #selector(closeFromMenu))
         add(L("다른 탭 모두 닫기…"), "xmark.square", #selector(closeOthersFromMenu))
         add(L("모두 닫기…"), "xmark.square.fill", #selector(closeAllFromMenu))
         return menu
     }
 
+    @objc private func saveFromMenu() { onSave?() }
+    @objc private func saveAllFromMenu() { onSaveAll?() }
     @objc private func closeFromMenu() { onClose?() }
     @objc private func closeOthersFromMenu() { onCloseOthers?() }
     @objc private func closeAllFromMenu() { onCloseAll?() }

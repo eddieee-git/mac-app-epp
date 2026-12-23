@@ -199,6 +199,7 @@ enum Localization {
         ("↩ 복사 · Esc 취소 · ? 단축키", "↩ Copy · Esc Cancel · ? Shortcuts"),
         ("앞 탭 보기", "Earlier tabs"),
         ("뒤 탭 보기", "Later tabs"),
+        ("이 캡처 저장…", "Save This Capture…"),
         ("모두 저장…", "Save All…"),
         ("모두 닫기…", "Close All…"),
         ("모두 저장할 폴더", "Folder for All Captures"),

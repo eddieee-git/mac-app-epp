@@ -318,6 +318,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate {
         tab.onClose = { [weak self] in self?.delete(item.id) }
         tab.onCloseAll = { [weak self] in self?.closeAllAction() }
         tab.onCloseOthers = { [weak self] in self?.closeAll(except: item.id) }
+        tab.onSave = { [weak self] in self?.save(item.id) }
+        tab.onSaveAll = { [weak self] in self?.saveAllAction() }
         tab.onDoubleClick = { [weak self] in self?.copyCurrent() }
         return tab
     }
