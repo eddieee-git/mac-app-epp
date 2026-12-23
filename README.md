@@ -14,9 +14,12 @@
 | **메뉴바** | 노치에 가려진 메뉴바 아이콘 꺼내 보기, 고른 아이콘 메뉴바에서 숨기기 |
 | **스티커** | 다른 창 위에 띄워 두는 스티커 메모 (⌃⌘N) |
 | **타이머** | 넘김시계 타이머·알람·스톱워치와 일정 알림 (⌃⌥C) |
-| **캡처** | 찍고, 그리고, 바로 붙여 넣는 화면 캡처 (⇧⌘1~6) |
+| **캡처** | 찍고, 그리고, 바로 붙여 넣는 화면 캡처 (⇧⌘1~7) |
+| **이미지 보기** | 폴더의 이미지를 방향키로 넘겨 보기 |
+| **스크롤** | 마우스와 트랙패드의 스크롤 방향·줄 수를 따로 정하기 |
+| **창 정리** | 단축키로 창을 반·3등분 자리나 다른 화면으로 보내기 (⌥⌘← →) |
 
-따로 있던 메뉴바 앱 다섯 개(Keepy, Peeky, Floaty, Clocky, Grabby)를 하나로 모았어요.
+따로 있던 메뉴바 앱 다섯 개(Keepy, Peeky, Floaty, Clocky, Grabby)를 하나로 모으고, 이미지 보기·스크롤·창 정리를 더했어요.
 
 ## 설치
 
@@ -32,12 +35,16 @@
 - **빠른 검색 (⌃⌥E)**: 켠 기능의 내용을 한 번에 찾아요. 클립보드 기록(고르면 앞의 앱에 붙여 넣기), 스티커(잠근 것은 빼고), 캡처 속 글자·메모, 타이머·알람(메모까지).
   바로 실행도 돼요: `5분`·`1시간 30분`(그 시간 타이머 시작), `새 스티커 장보기`(그 글로 스티커), `캡처`, `클립보드`, `메뉴바`, `설정`.
 - **기능 잇기**: 클립보드 기록 창에서 글을 오른쪽 클릭 → **스티커로 만들기**. 캡처의 "글자 복사"로 복사한 글도 이렇게 스티커로 만들 수 있어요.
+- **클립보드 여러 개 붙여 넣기**: 기록 창에서 ⌘클릭·⇧클릭(또는 ⇧↑ ⇧↓)으로 고르고 ↩를 누르면 고른 차례대로 붙여 넣어요.
+- **캡처 확대경**: 영역을 고를 때 화면 구석에 마우스 주변을 8배로 보여 줘요(캡처 설정에서 끌 수 있어요).
+- **캡처 저장**: 캡처 보관함의 탭을 오른쪽 클릭하면 이 캡처만 또는 모두 파일로 저장해요.
+- **휠 한 칸에**: 메뉴바의 스크롤 ▸ 휠 한 칸에 ▸에서 1~10줄 또는 macOS 그대로를 골라요.
 - **알람 한곳**: 타이머를 켜 두면 스티커 알람도 타이머 알람과 똑같이 울려요(같은 소리, ⌃⌥X로 끄기, 다시 울림). 스티커는 앞으로 나와 깜빡이고, 어느 쪽에서 꺼도 둘 다 꺼져요.
 - **메뉴바 정리**: 아이콘마다 「보이기」(그대로) / 「그룹」(메뉴바에서 빼고 그룹 아이콘 <>을 누르면 열리는 바에 모음, 어느 그룹인지까지 한 번에) / 「숨기기」(메뉴바에서 빼기만, ‹ ›로 잠깐 보기) 중 하나를 골라요. ‹ › 버튼은 처음에 메뉴바 아이콘들의 맨 왼쪽에 생겨요.
 - **알람 메모**: 타이머 목록(⌘L)에서 알람에 메모를 남기면 시계 창과 울릴 때 함께 보여요.
 - **메뉴바 아이콘을 늘리지 않아요**: 타이머 남은 시간은 Epp 아이콘 바로 옆에 붙어요(타이머 설정에서 따로 보이게 할 수 있어요). 메뉴바 기능의 그룹 아이콘은 그 기능이 하는 일이라 따로 생겨요.
 - **단축키**: 기능마다 단축키 탭에서 바꿔요. 다른 기능과 겹치면 그 탭 위에 알려 줘요.
-- **주소로 열기**(단축어 등): `epp://keepy/show`, `epp://peeky/open`, `epp://peeky/arrange`, `epp://floaty/new`, `epp://floaty/manager`, `epp://floaty/toggle`, `epp://clocky/show`, `epp://clocky/list`, `epp://clocky/toggle`, `epp://grabby/area`, `epp://grabby/library`.
+- **주소로 열기**(단축어 등): `epp://keepy/show`, `epp://peeky/open`, `epp://peeky/arrange`, `epp://floaty/new`, `epp://floaty/manager`, `epp://floaty/toggle`, `epp://clocky/show`, `epp://clocky/list`, `epp://clocky/toggle`, `epp://grabby/area`, `epp://grabby/library`, `epp://viewer/show`, `epp://scroll/settings`, `epp://snap/settings`.
   웹페이지도 이 주소를 열 수 있어서, 직접 고르지 않아도 되는 화면 전체 캡처는 주소로 열지 않아요. 10초에 5번이 넘게 오면 무시해요.
 
 ## 설정 (일반)
@@ -67,6 +74,7 @@
 
 - Apple 실리콘 Mac, macOS 14 이상.
 - Apple 개발자 서명이 없어서 처음 열 때 경고가 나와요.
+- macOS 27에서 메뉴바 아이콘 숨기기는 Epp가 응용 프로그램 폴더(/Applications)에 있을 때만 되고, 앱 단위로 숨겨요. 시계·제어 센터는 늘 보이고, 숨긴 동안에는 시계를 눌러도 알림 센터가 열리지 않아요.
 - 옛 단독 앱(Keepy 등)의 데이터는 가져오지 않아요. 같은 기능의 옛 앱과 함께 켜면 단축키가 겹쳐요.
 
 ## 직접 빌드하기
@@ -81,10 +89,11 @@ Xcode 없이 Command Line Tools만 있으면 돼요.
 
 ## English
 
-Epp (Eddie's app) gathers five small Mac menu bar tools under one icon: **Clipboard** history, **Menu Bar** icons behind the notch, **Stickies**, a flip-clock **Timer** with alarms and calendar alerts, and screen **Capture** with markup. Turn on only the features you want in Settings → General; features that are off do nothing.
+Epp (Eddie's app) gathers small Mac tools under one menu bar icon: **Clipboard** history, **Menu Bar** icons behind the notch, **Stickies**, a flip-clock **Timer** with alarms and calendar alerts, screen **Capture** with markup, an **Image Viewer**, separate mouse and trackpad **Scroll** settings, and **Window Snap** shortcuts. Turn on only the features you want in Settings → General; features that are off do nothing.
 
 - One menu bar icon, one Settings window (with search), one place for permissions, one appearance setting.
 - **Quick Search (⌃⌥E)** finds clipboard history, stickies (except locked ones), text in captures, and timers.
 - Sticky alarms ring through the Timer when it's on, with the same sound, ⌃⌥X to stop, and snooze.
-- Clipboard history and locked stickies are encrypted on disk; nothing leaves your Mac. Updates are verified (Ed25519 signature, SHA-256, code signature) before installing.
+- On macOS 27, hiding menu bar icons works per app and only when Epp is in /Applications.
+- Clipboard history, locked stickies and the capture library are encrypted on disk; nothing leaves your Mac. Updates are verified (Ed25519 signature, SHA-256, code signature) before installing.
 - Apple silicon, macOS 14 or later. Not signed by Apple, so macOS warns on first launch: click **Done**, then **Open Anyway** in System Settings → Privacy & Security.

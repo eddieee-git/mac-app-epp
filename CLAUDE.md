@@ -200,6 +200,8 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
   Mac 캘린더를 켤 때 묻는 흐름(캘린더 탭)은 그대로 둔다.
 - 단위 시험은 `Tests/ClockyTests`(Swift Testing). `scripts/test.sh`가 Command Line Tools 경로를 알려 주고 `swift test`로 돌린다.
   옛 GUI 시험(Tests/GUI, gui-test.sh)과 업데이트·샌드박스 시험은 가져오지 않았다.
+- **마지막 타이머 하나는 지울 수 없다**(일부러. 화면이 늘 고른 타이머 하나를 보여 준다. `ClockStore.removeTimer`). 하나뿐이면 ✕가 꺼지고 ⌘⌫도 아무 일이 없다.
+  사용자가 "삭제가 안 된다"고 물은 적이 있다(2026-12-08). ✕를 「처음으로 되돌리기」로 바꾸는 안을 냈고 답은 없었다.
 - 스톱워치(모드 `.stopwatch`): `stopwatchStart`(벽시계)·`stopwatchAccumulated`·`laps`를 저장해 다시 켜도 이어서 잰다. 재는 동안 초마다 깨어나고, 타이머·알람이 없으면 메뉴바에 ⏱ 시간.
 - 울리는 캘린더 일정 알림은 `calendarAutoDismissMinutes`(기본 10분, 0 = 끄지 않음) 뒤 저절로 꺼진다(`ClockStore.autoDismissEvents`, 다른 기능의 알람은 해당 없음).
 - 영어 사전은 `ClockySettings.swift` 안 `enum Localization`. 시험에서 언어를 바꿀 때는 `EppLanguage.isKorean = false`.
@@ -226,6 +228,10 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
   멈춘 화면 이미지에서 잘라 그려 캡처 결과에 찍히지 않는다. 자리는 오른쪽 아래 → 마우스가 60pt 안으로 오면 왼쪽 아래 → 위 구석(`LoupeView.origin`, 점검 있음).
   끌기·손잡이 크기 바꾸기 중에는 고른 크기도, 방향키로 옮기면 움직인 모서리를 보여 준다. 꺼도 C 색 복사는 된다(예전 커서 옆 돋보기를 이것으로 바꿨다).
 - 보관함 탭 오른쪽 클릭: 「이 캡처 저장…」(고르지 않은 탭도, 부분 선택과 상관없이 전체. `save(_:)`)·「모두 저장…」(한 장씩 한 폴더에) + 닫기 3개.
+- **키체인 창 없이 시험하기**: Epp Dev를 임시 폴더에 복사해 번들 ID·이름을 바꾸고(`com.eddieee.Epp.check`, URL 스킴은 뺀다) `sign-app.sh`로 서명한 뒤
+  `--only grabby -captureFolder <폴더>`로 켠다. 폴더에는 평문 `<UUID>.png`와 `index.json`(CaptureItem 배열, 새것부터)을 넣어도 읽는다.
+  끝나면 앱·설정(`defaults`)·키체인 항목(서비스 = 그 번들 ID)·`Application Support/<이름>`을 지우고 `lsregister -u`.
+- 동영상 녹화는 없다. 사용자가 지금은 필요 없다고 했다(2026-12-11).
 - 그린 표시를 누르면 고르고 끌면 옮긴다. 고른 네모·타원·형광펜·모자이크·흐림은 손잡이 8개, 선·화살표는 두 끝으로 크기·모양을 바꾼다(`Annotation.handles`·`reshaped`, Shift로 정사각형·45도). 눈으로 확인: `-debugAnnotations YES`.
 
 ## Viewer (Modules/Viewer) = 이미지 보기
@@ -348,7 +354,9 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
 - [ ] 스크롤: 실제 마우스 휠·트랙패드로 방향·줄 수 확인(로지텍 등 매끄러운 휠이 휠로 잡히는지)
 - [ ] 스티커: 모니터 두 대에서 제목을 잡고 넘어갔다 돌아와도 마우스와 같이 움직이는지(이 Mac은 화면 하나라 한 화면 안에서 잡은 거리가 그대로인 것과 메뉴바에서 멈추는 것까지 봄)
 - [ ] 창 정리: 모니터 두 대에서 다음·이전 화면으로 넘기기 확인(이 Mac은 화면 하나라 "화면이 하나예요" 알림까지만 봄)
-- [ ] Peeky를 실제로 켜서 확인(권한, 그룹 아이콘, 숨기기·정리, 끄고 켤 때 아이콘이 깨끗이 사라지는지)
+- [ ] Peeky를 실제로 켜서 확인: 그룹 아이콘, 끄고 켤 때 아이콘이 깨끗이 사라지는지
+  (2026-12-07 확인함, macOS 27.2.1·Epp Dev를 /Applications에서: 「숨기기」한 아이콘 숨김, ‹ ›로 펼치기·접기, Epp 아이콘은 남음)
+- [ ] 캡처 확대경: 맨 아래 안내 글(「C 색 복사 · F 전체 화면 · ? 도움말」)이 안 잘리는지 화면에서 보기(줄인 뒤로 못 봄)
 - [x] 다른 Mac에서 써 보기: 인증서를 믿게 하지 않은 Mac에서도 dmg로 설치해 권한(손쉬운 사용·화면 기록)이 잘 먹었다(2026-11-25).
 - [x] 첫 릴리스 v0.1.0(2026-11-25): 저장소 공개, GitHub 릴리스, dmg SHA-256 확인함. 다음 버전부터 앱 안 자동 업데이트가 동작한다.
 - [x] 옛 단독 앱 정리(2026-12-06): GitHub 저장소 mac-app-clocky·keepy·peeky·grabby·floaty와 Floaty-dev를 사용자 확인 뒤 지웠다.
