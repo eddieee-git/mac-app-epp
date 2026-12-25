@@ -126,7 +126,6 @@ public final class GrabbyModule: NSObject, EppModule {
         CaptureFiles.cleanExports()
         PinWindow.saveAll()
         Clipboard.resolvePending()
-        CaptureStore.shared.flush()
         hotKeys = []
         hotKeySubscription?.cancel()
         tidyTimer?.invalidate()
@@ -136,9 +135,11 @@ public final class GrabbyModule: NSObject, EppModule {
         if timerRunning { cancelTimer() }
         scrollPicker?.cancel()
         scrollSession?.cancel()
+        // 닫으면서 보던 캡처에 그린 표시를 저장하므로, 파일 쓰기는 창을 닫은 뒤에 기다린다.
         library?.close()
         library = nil
         PinWindow.closeAll()
+        CaptureStore.shared.flush()
     }
 
     // MARK: 메뉴

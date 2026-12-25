@@ -39,7 +39,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate {
         window.title = L("캡처 보관함")
         super.init(window: window)
         // "항상 위" 핀을 따로 두므로 Epp를 쓰는 동안 떠 있는 것은 핀이 꺼져 있을 때만(setPinned).
-        EppWindows.prepare(window, autosaveName: "CaptureLibrary", minSize: NSSize(width: 640, height: 420), floatsWhileActive: false)
+        EppWindows.prepare(window, autosaveName: "CaptureLibrary", minSize: NSSize(width: 740, height: 420), floatsWhileActive: false)
         window.delegate = self
         window.library = self
         build()

@@ -54,6 +54,7 @@ enum SelfTest {
             ("CanvasTests.recolorSelectedIsUndoable", SelfTest_CanvasTests.test_recolorSelectedIsUndoable),
             ("CanvasTests.cropKeepsMarksInPlace", SelfTest_CanvasTests.test_cropKeepsMarksInPlace),
             ("CanvasTests.renderKeepsResolution", SelfTest_CanvasTests.test_renderKeepsResolution),
+            ("CanvasTests.markerStroke", SelfTest_CanvasTests.test_markerStroke),
             ("CanvasTests.selectedImageUsesSelection", SelfTest_CanvasTests.test_selectedImageUsesSelection),
             ("CanvasTests.beautifyAddsPadding", SelfTest_CanvasTests.test_beautifyAddsPadding),
             ("KeyTests.latinLetters", SelfTest_KeyTests.test_latinLetters),
@@ -111,6 +112,7 @@ enum SelfTest_AnnotationTests {
         .text("안녕 Grabby", origin: CGPoint(x: 12, y: 8), color: .systemYellow, size: 32),
         .step(center: CGPoint(x: 20, y: 20), number: 3, color: .systemRed, level: 2),
         .highlight(CGRect(x: 1, y: 1, width: 5, height: 5), color: .systemYellow),
+        .marker([CGPoint(x: 4, y: 4), CGPoint(x: 20, y: 6), CGPoint(x: 40, y: 5)], color: .systemYellow, width: 18),
         .mosaic(CGRect(x: 2, y: 2, width: 8, height: 8)),
         .blur(CGRect(x: 3, y: 3, width: 9, height: 9)),
         .arrow(from: .zero, to: CGPoint(x: 5, y: 5), color: NSColor(srgbRed: 0.2, green: 0.4, blue: 0.6, alpha: 1), width: 4),
@@ -243,6 +245,28 @@ enum SelfTest_CanvasTests {
         expect(out.width == 200 && out.height == 100)
     }
 
+    /// 형광펜 긋기: 색·굵기가 바뀌고, ⇧는 곧게, 결과 이미지에 비치게 칠해지며 한 획 안에서 겹쳐도 진해지지 않는다.
+    static func test_markerStroke() throws {
+        let mark = Annotation.marker([CGPoint(x: 10, y: 25), CGPoint(x: 90, y: 25)], color: .black, width: 18)
+        expect(mark.handles.isEmpty)
+        expect(mark.widthLevel == 1 && mark.withWidthLevel(2).widthLevel == 2)
+        expect(mark.withColor(.systemBlue).color == .systemBlue)
+        expect(AnnotationCanvas.bounds(of: mark) == CGRect(x: 1, y: 16, width: 98, height: 18))
+        let start = [CGPoint(x: 10, y: 10), CGPoint(x: 12, y: 14)]
+        expect(AnnotationCanvas.markerPoints(start, adding: CGPoint(x: 60, y: 15), straight: false).count == 3)
+        let straight = AnnotationCanvas.markerPoints(start, adding: CGPoint(x: 60, y: 15), straight: true)
+        expect(straight.count == 2 && abs(straight[1].y - 10) < 0.001, "⇧면 가로로 곧게")
+        func gray(_ points: [CGPoint], x: Int, y: Int) throws -> CGFloat {
+            let out = NSBitmapImageRep(cgImage: canvas([.marker(points, color: .black, width: 18)]).render())
+            return try require(out.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)).redComponent
+        }
+        let once = try gray([CGPoint(x: 10, y: 25), CGPoint(x: 90, y: 25)], x: 100, y: 50)
+        let back = try gray([CGPoint(x: 10, y: 25), CGPoint(x: 90, y: 25), CGPoint(x: 10, y: 25)], x: 100, y: 50)
+        expect(once > 0.5 && once < 0.8, "비치게 칠함 \(once)")
+        expect(abs(once - back) < 0.02, "되돌아 그어도 같은 진하기 \(once) \(back)")
+        expect(try gray([CGPoint(x: 10, y: 25), CGPoint(x: 90, y: 25)], x: 100, y: 90) > 0.99, "밖은 그대로")
+    }
+
     static func test_selectedImageUsesSelection() {
         let c = canvas()
         c.selectionRect = CGRect(x: 10, y: 10, width: 25, height: 15)
@@ -369,9 +393,10 @@ enum SelfTest_KeyTests {
     static func test_everyToolHasAShortcut() {
         for tool in Tool.allCases {
             let letters: [Tool: Character] = [.select: "v", .arrow: "a", .line: "l", .rect: "r", .ellipse: "o", .pen: "p",
-                                              .text: "t", .step: "n", .highlight: "h", .mosaic: "m", .blur: "b"]
+                                              .text: "t", .step: "n", .highlight: "h", .marker: "g", .mosaic: "m", .blur: "b"]
             expect(Tool.forLetter(letters[tool]) == tool)
             expect(Tool(key: tool.key) == tool)
+            expect(NSImage(systemSymbolName: tool.symbol, accessibilityDescription: nil) != nil, "아이콘 \(tool.symbol)")
         }
     }
 

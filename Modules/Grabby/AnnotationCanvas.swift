@@ -5,7 +5,7 @@ import CoreImage
 
 /// 편집 도구. `keyCode`는 도구를 바꾸는 한 글자 단축키다(한글 입력 상태에서도 동작하도록 키 코드로 비교한다).
 enum Tool: Int, CaseIterable {
-    case select, arrow, line, rect, ellipse, pen, text, step, highlight, mosaic, blur
+    case select, arrow, line, rect, ellipse, pen, text, step, highlight, marker, mosaic, blur
 
     var symbol: String {
         switch self {
@@ -18,6 +18,7 @@ enum Tool: Int, CaseIterable {
         case .text: return "textformat"
         case .step: return "1.circle"
         case .highlight: return "highlighter"
+        case .marker: return "paintbrush.pointed"
         case .mosaic: return "square.grid.3x3.fill"
         case .blur: return "drop"
         }
@@ -34,6 +35,7 @@ enum Tool: Int, CaseIterable {
         case .text: return L("텍스트 (T)")
         case .step: return L("번호 (N) · 누를 때마다 1, 2, 3…")
         case .highlight: return L("형광펜 (H)")
+        case .marker: return L("형광펜 긋기 (G) · 펜처럼 자유롭게, ⇧는 곧게")
         case .mosaic: return L("모자이크 (M)")
         case .blur: return L("흐리게 (B)")
         }
@@ -51,6 +53,7 @@ enum Tool: Int, CaseIterable {
         case .text: return L("텍스트")
         case .step: return L("번호")
         case .highlight: return L("형광펜")
+        case .marker: return L("형광펜 긋기")
         case .mosaic: return L("모자이크")
         case .blur: return L("흐리게")
         }
@@ -69,6 +72,7 @@ enum Tool: Int, CaseIterable {
         case .pen: return "pen"
         case .text: return "text"
         case .highlight: return "highlight"
+        case .marker: return "marker"
         case .mosaic: return "mosaic"
         }
     }
@@ -91,6 +95,7 @@ enum Tool: Int, CaseIterable {
         case "p": return .pen
         case "t": return .text
         case "h": return .highlight
+        case "g": return .marker
         case "m": return .mosaic
         default: return nil
         }
@@ -109,6 +114,8 @@ enum Annotation {
     case pen([CGPoint], color: NSColor, width: CGFloat)
     case text(String, origin: CGPoint, color: NSColor, size: CGFloat)
     case highlight(CGRect, color: NSColor)
+    /// 펜처럼 그은 형광펜. 한 번에 그은 선은 겹쳐도 더 진해지지 않는다.
+    case marker([CGPoint], color: NSColor, width: CGFloat)
     case mosaic(CGRect)
 }
 
@@ -125,12 +132,13 @@ extension Annotation {
         case let .pen(points, color, width): return .pen(points.map(move), color: color, width: width)
         case let .text(string, origin, color, size): return .text(string, origin: move(origin), color: color, size: size)
         case let .highlight(r, color): return .highlight(r.offsetBy(dx: dx, dy: dy), color: color)
+        case let .marker(points, color, width): return .marker(points.map(move), color: color, width: width)
         case let .mosaic(r): return .mosaic(r.offsetBy(dx: dx, dy: dy))
         }
     }
 
     /// 고른 표시의 손잡이. 선·화살표는 두 끝, 네모 모양은 모서리 4개 + 변 가운데 4개.
-    /// 번호 스티커·펜·텍스트는 손잡이가 없다(옮기기만).
+    /// 번호 스티커·펜·형광펜 긋기·텍스트는 손잡이가 없다(옮기기만).
     enum Handle: Equatable {
         case start, end
         /// x, y: 0 = 왼쪽/위, 0.5 = 가운데, 1 = 오른쪽/아래
@@ -185,7 +193,7 @@ extension Annotation {
 
     var color: NSColor? {
         switch self {
-        case let .arrow(_, _, c, _), let .line(_, _, c, _), let .rect(_, c, _), let .ellipse(_, c, _), let .pen(_, c, _),
+        case let .arrow(_, _, c, _), let .line(_, _, c, _), let .rect(_, c, _), let .ellipse(_, c, _), let .pen(_, c, _), let .marker(_, c, _),
              let .text(_, _, c, _), let .highlight(_, c), let .step(_, _, c, _): return c
         case .mosaic, .blur: return nil
         }
@@ -201,6 +209,7 @@ extension Annotation {
         case let .pen(p, _, w): return .pen(p, color: c, width: w)
         case let .text(s, o, _, size): return .text(s, origin: o, color: c, size: size)
         case let .highlight(r, _): return .highlight(r, color: c)
+        case let .marker(p, _, w): return .marker(p, color: c, width: w)
         case .mosaic, .blur: return self
         }
     }
@@ -214,6 +223,7 @@ extension Annotation {
         case let .rect(r, c, _): return .rect(r, color: c, width: width)
         case let .ellipse(r, c, _): return .ellipse(r, color: c, width: width)
         case let .pen(p, c, _): return .pen(p, color: c, width: width)
+        case let .marker(p, c, _): return .marker(p, color: c, width: AnnotationCanvas.markerWidths[level])
         case let .step(p, n, c, _): return .step(center: p, number: n, color: c, level: level)
         case let .text(s, o, c, _): return .text(s, origin: o, color: c, size: AnnotationCanvas.textSizes[level])
         default: return self
@@ -224,6 +234,7 @@ extension Annotation {
         switch self {
         case let .arrow(_, _, _, w), let .line(_, _, _, w), let .rect(_, _, w), let .ellipse(_, _, w), let .pen(_, _, w):
             return AnnotationCanvas.lineWidths.firstIndex(of: w)
+        case let .marker(_, _, w): return AnnotationCanvas.markerWidths.firstIndex(of: w)
         case let .step(_, _, _, level): return level
         case let .text(_, _, _, size): return AnnotationCanvas.textSizes.firstIndex(of: size)
         default: return nil
@@ -263,6 +274,9 @@ extension Annotation: Codable {
             self = .text(try c.decode(String.self, forKey: .text), origin: origin, color: color,
                          size: try c.decodeIfPresent(CGFloat.self, forKey: .size) ?? AnnotationCanvas.textSizes[1])
         case "highlight": self = .highlight(try c.decode(CGRect.self, forKey: .rect), color: color)
+        case "marker":
+            self = .marker(try c.decode([CGPoint].self, forKey: .points), color: color,
+                           width: try c.decodeIfPresent(CGFloat.self, forKey: .width) ?? AnnotationCanvas.markerWidths[1])
         case "mosaic": self = .mosaic(try c.decode(CGRect.self, forKey: .rect))
         default: throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: kind)
         }
@@ -296,6 +310,9 @@ extension Annotation: Codable {
             try c.encode(Self.components(color), forKey: .color); try c.encode(size, forKey: .size)
         case let .highlight(r, color):
             try c.encode("highlight", forKey: .kind); try c.encode(r, forKey: .rect); try c.encode(Self.components(color), forKey: .color)
+        case let .marker(points, color, width):
+            try c.encode("marker", forKey: .kind); try c.encode(points, forKey: .points)
+            try c.encode(Self.components(color), forKey: .color); try c.encode(width, forKey: .width)
         case let .mosaic(r):
             try c.encode("mosaic", forKey: .kind); try c.encode(r, forKey: .rect)
         }
@@ -327,6 +344,8 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
     static var palette: [NSColor] { AppSettings.shared.palette }
     /// 선 굵기 단계: 얇게, 보통, 굵게
     static let lineWidths: [CGFloat] = [2, 4, 8]
+    /// 같은 단계의 형광펜 긋기 굵기(가운데가 보통 글줄 높이)
+    static let markerWidths: [CGFloat] = [10, 18, 28]
     /// 같은 단계의 글자 크기
     static let textSizes: [CGFloat] = [14, 20, 32]
 
@@ -703,6 +722,8 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         case let .highlight(rect, color):
             color.withAlphaComponent(0.35).setFill()
             rect.fill(using: .sourceOver)
+        case let .marker(points, color, width):
+            Self.drawPen(points, color: color.withAlphaComponent(0.35), width: width)
         case let .mosaic(rect):
             guard let pixelated else { return }
             NSGraphicsContext.saveGraphicsState()
@@ -851,7 +872,7 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
             let d = stepSizes[min(max(level, 0), 2)]
             return CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d)
         case let .blur(r): return r
-        case let .pen(points, _, w):
+        case let .pen(points, _, w), let .marker(points, _, w):
             let xs = points.map(\.x), ys = points.map(\.y)
             guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { return .zero }
             return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY).insetBy(dx: -w / 2, dy: -w / 2)
@@ -869,7 +890,7 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         return hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
     }
 
-    /// 클릭한 자리의 맨 위 표시. 그리기 도구일 때는 면을 덮는 형광펜·모자이크는 고르지 않는다(그 위에 그릴 수 있게).
+    /// 클릭한 자리의 맨 위 표시. 그리기 도구일 때는 면을 덮는 형광펜(네모·긋기)·모자이크는 고르지 않는다(그 위에 그릴 수 있게).
     private func annotationIndex(at p: CGPoint, includeAreas: Bool) -> Int? {
         let t = 6 / viewScale
         for (i, annotation) in annotations.enumerated().reversed() {
@@ -894,6 +915,9 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
                 if Self.bounds(of: annotation).insetBy(dx: -t, dy: -t).contains(p) { return i }
             case let .highlight(r, _), let .mosaic(r), let .blur(r):
                 if includeAreas && r.contains(p) { return i }
+            case let .marker(points, _, w):
+                guard includeAreas else { continue }
+                for (a, b) in zip(points, points.dropFirst()) where Self.distance(p, toSegment: a, b) <= w / 2 { return i }
             }
         }
         return nil
@@ -951,6 +975,7 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         }
         dragStart = point
         if tool == .pen { draft = .pen([point], color: color, width: lineWidth) }
+        if tool == .marker { draft = .marker([point], color: color, width: Self.markerWidths[widthLevel]) }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -1007,6 +1032,13 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
             }
             return
         }
+        if tool == .marker {
+            if case let .marker(points, markerColor, width) = draft {
+                draft = .marker(Self.markerPoints(points, adding: point, straight: event.modifierFlags.contains(.shift)), color: markerColor, width: width)
+                needsDisplay = true
+            }
+            return
+        }
         if event.modifierFlags.contains(.shift) { point = Self.constrain(point, from: start, square: tool != .arrow && tool != .line) }
         let rect = CGRect(x: min(start.x, point.x), y: min(start.y, point.y), width: abs(point.x - start.x), height: abs(point.y - start.y))
         switch tool {
@@ -1017,7 +1049,7 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         case .highlight: draft = .highlight(rect, color: color)
         case .mosaic: draft = .mosaic(rect)
         case .blur: draft = .blur(rect)
-        case .text, .pen, .select, .step: break
+        case .text, .pen, .marker, .select, .step: break
         }
         needsDisplay = true
     }
@@ -1050,6 +1082,13 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         mutate { $0.append(draft) }
     }
 
+    /// 형광펜을 끄는 동안의 점. Shift를 누르면 시작점에서 45도 단위로 곧게 긋는다(글줄을 따라 칠하기 쉽게).
+    static func markerPoints(_ points: [CGPoint], adding p: CGPoint, straight: Bool) -> [CGPoint] {
+        guard let first = points.first, let last = points.last else { return [p] }
+        if straight { return [first, constrain(p, from: first, square: false)] }
+        return hypot(p.x - last.x, p.y - last.y) >= 1 ? points + [p] : points
+    }
+
     /// Shift를 누르면 화살표는 45도 단위, 네모는 정사각형으로 맞춘다.
     private static func constrain(_ p: CGPoint, from start: CGPoint, square: Bool) -> CGPoint {
         let dx = p.x - start.x, dy = p.y - start.y
@@ -1067,7 +1106,7 @@ final class AnnotationCanvas: NSView, NSTextFieldDelegate {
         case let .arrow(from, to, _, _), let .line(from, to, _, _): return hypot(to.x - from.x, to.y - from.y) > 4
         case let .rect(r, _, _), let .ellipse(r, _, _), let .highlight(r, _), let .mosaic(r), let .blur(r): return r.width > 3 && r.height > 3
         case .step: return true
-        case let .pen(points, _, _): return points.count > 1
+        case let .pen(points, _, _), let .marker(points, _, _): return points.count > 1
         case .text: return true
         }
     }

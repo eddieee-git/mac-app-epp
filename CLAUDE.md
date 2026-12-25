@@ -232,6 +232,9 @@ Modules/<이름>/     기능 하나 (예: Modules/Keepy)
   `--only grabby -captureFolder <폴더>`로 켠다. 폴더에는 평문 `<UUID>.png`와 `index.json`(CaptureItem 배열, 새것부터)을 넣어도 읽는다.
   끝나면 앱·설정(`defaults`)·키체인 항목(서비스 = 그 번들 ID)·`Application Support/<이름>`을 지우고 `lsregister -u`.
 - 동영상 녹화는 없다. 사용자가 지금은 필요 없다고 했다(2026-12-11).
+- **형광펜은 두 가지**: `.highlight`(H, 끌면 네모)와 `.marker`(G, 펜처럼 긋기. 2026-12-25 추가). 긋기는 굵기 `markerWidths`(10·18·28), ⇧는 45도 단위로 곧게(`markerPoints`),
+  한 획 안에서 겹쳐도 진해지지 않는다. 손잡이 없이 옮기기·색·굵기만 바꾼다. 도구가 늘어 보관함 창 최소 폭은 740.
+- 끌 때(`GrabbyModule.stop`) `CaptureStore.flush()`는 **보관함 창을 닫은 뒤에** 부른다. 창을 닫으면서 그린 표시를 저장하기 때문이다(먼저 불러서 표시가 사라지던 버그를 0.1.17에서 고침).
 - 그린 표시를 누르면 고르고 끌면 옮긴다. 고른 네모·타원·형광펜·모자이크·흐림은 손잡이 8개, 선·화살표는 두 끝으로 크기·모양을 바꾼다(`Annotation.handles`·`reshaped`, Shift로 정사각형·45도). 눈으로 확인: `-debugAnnotations YES`.
 
 ## Viewer (Modules/Viewer) = 이미지 보기
